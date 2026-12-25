@@ -2,10 +2,18 @@
 *.DS_Store
 *.egg-info/
 __pycache__/
+build/
+dist/
 
 .docker
-
 .idea/
 .vscode/
 
 venv/
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# scratch directories used by the examples in the documentation
+/incoming/
+/outgoing/

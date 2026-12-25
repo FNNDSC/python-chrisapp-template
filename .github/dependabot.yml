@@ -1,0 +1,16 @@
+# Keeps the three things that go stale without anyone noticing up to date:
+# the workflow's actions, the Dockerfile's base image, and the Python dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly

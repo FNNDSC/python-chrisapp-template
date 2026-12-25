@@ -1,0 +1,71 @@
+# pl-plname
+
+[![ci](https://github.com/FNNDSC/pl-plname/actions/workflows/ci.yml/badge.svg)](https://github.com/FNNDSC/pl-plname/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/github/license/FNNDSC/pl-plname)](LICENSE)
+
+**Count a word in text files.** A ChRIS plugin that counts occurrences of a word in every text file of its input
+
+<!-- Replace this paragraph. Say why the plugin exists, for a reader who has never
+     heard of it: what data it takes, what it produces, and who needs that. -->
+
+`pl-plname` is a [_ChRIS_](https://chrisproject.org) plugin: a command-line program that reads files from an input directory and writes files to an output directory. It runs in _ChRIS_ as a step of an analysis, and equally from a shell.
+
+## What it does
+
+For every file under the input directory that matches `--pattern`, `plname` writes a file with the same relative path and the suffix `.count.txt`, holding the number of times `--word` occurs.
+
+```
+incoming/                 outgoing/
+├── notes.txt       →     ├── notes.count.txt
+└── sub/                  └── sub/
+    └── more.txt    →         └── more.count.txt
+```
+
+## Running it
+
+With [Apptainer](https://apptainer.org), nothing to install:
+
+```shell
+apptainer exec docker://ghcr.io/fnndsc/pl-plname plname --word ChRIS incoming/ outgoing/
+```
+
+With Docker:
+
+```shell
+docker run --rm -u "$(id -u):$(id -g)" \
+    -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
+    ghcr.io/fnndsc/pl-plname plname --word ChRIS /incoming /outgoing
+```
+
+In _ChRIS_, add the plugin to a feed after any plugin whose output holds text files.
+
+## Options
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-w`, `--word` | `ChRIS` | Word to count. Whole words only. |
+| `-p`, `--pattern` | `**/*.txt` | Glob selecting the input files, relative to the input directory. |
+| `-i`, `--ignoreCase` | off | Treat upper and lower case as the same. |
+| `-V`, `--version` | | Print the version and exit. |
+
+`plname --help` prints the same. The exit status is 0 on success, 1 if no input file matched, and 2 if a flag's value cannot be used.
+
+## Development
+
+```shell
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+ruff check . && ruff format --check . && python style_check.py plname tests && pytest
+```
+
+Test exactly as CI does, inside the image, where only the installed package can be imported:
+
+```shell
+docker build -t localhost/fnndsc/pl-plname .
+docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/fnndsc/pl-plname \
+    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs plname --doctest-modules"
+```
+
+To release, set `__version__` in `plname/__init__.py`, merge, and push a tag `v` plus that version. CI builds the image, tests inside it, pushes it, and registers the plugin with _ChRIS_.
+
+This plugin was made from [python-chrisapp-template](https://github.com/FNNDSC/python-chrisapp-template); its [documentation](https://github.com/FNNDSC/python-chrisapp-template/tree/main/docs) covers adding dependencies, subpackages, data files and other programs, releasing, and the errors you are likely to meet.

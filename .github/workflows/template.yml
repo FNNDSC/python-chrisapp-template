@@ -1,0 +1,100 @@
+# Tests of the template itself: bootstrap a plugin from it and check that the
+# result lints, passes its tests, builds, and registers with a real ChRIS.
+#
+# This file belongs to python-chrisapp-template. bootstrap.py deletes it, and in
+# any other repository its jobs are skipped.
+
+name: template
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    name: Bootstrap ${{ matrix.plugin.name }} (Python ${{ matrix.python }})
+    if: github.repository == 'FNNDSC/python-chrisapp-template'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+        # The second name sorts before "models" and is long enough to push
+        # lines past the limit, so it exercises the re-sort and re-wrap step.
+        plugin:
+          - { name: pl-ghactions-testtemplate, package: ghactions_testtemplate }
+          - { name: pl-a-long-plugin-name-for-wrapping, package: a_long_plugin_name_for_wrapping }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check the bootstrap script itself
+        run: |
+          pip install -e ".[dev]"
+          python style_check.py bootstrap.py style_check.py
+          python -m doctest bootstrap.py
+      - name: Bootstrap
+        run: |
+          python bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \
+            --description "A ChRIS plugin made by the template's own tests" \
+            --organization FNNDSC
+          test -d "${{ matrix.plugin.package }}"
+          test ! -e plname && test ! -e bootstrap.py && test ! -e docs
+          if grep -rn --exclude-dir=.git --exclude=style_check.py -e plname .; then
+            echo "::error::placeholder left behind"
+            exit 1
+          fi
+      - name: Install, lint and test the generated plugin
+        run: |
+          pip install -e ".[dev]"
+          ruff check --fix . && ruff format .
+          ruff check . && ruff format --check .
+          python style_check.py "${{ matrix.plugin.package }}" tests
+          pytest
+      - name: Run the generated command
+        run: |
+          mkdir -p /tmp/incoming
+          echo 'on-the-metal test is a very testy test' > /tmp/incoming/ghaction.txt
+          "${{ matrix.plugin.package }}" --word test /tmp/incoming /tmp/outgoing
+          test "$(cat /tmp/outgoing/ghaction.count.txt)" = 2
+
+  chris:
+    name: Register the generated plugin with ChRIS
+    if: github.repository == 'FNNDSC/python-chrisapp-template'
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: localhost/fnndsc/pl-ghactions-testtemplate:1.2.3
+    steps:
+      - uses: actions/checkout@v6
+      - name: Bootstrap, at version 1.2.3
+        run: |
+          python3 bootstrap.py --name pl-ghactions-testtemplate --organization FNNDSC
+          sed -i -e 's/^__version__: str = .*/__version__: str = "1.2.3"/' ghactions_testtemplate/__init__.py
+      - name: Build the image
+        run: docker build -t "$IMAGE" .
+      - name: Test inside the image
+        run: |
+          docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp -e PYTHONDONTWRITEBYTECODE=1 "$IMAGE" \
+            sh -c "pip install --quiet --root-user-action=ignore pytest \
+                   && pytest -p no:cacheprovider /tests --pyargs ghactions_testtemplate --doctest-modules"
+      - name: Spin up ChRIS
+        uses: FNNDSC/miniChRIS-docker@master
+        with:
+          plugins: ${{ env.IMAGE }}
+      - name: Assert the plugin is registered
+        run: |
+          res="$(
+            curl -sS -u 'chris:chris1234' -H 'Accept: application/json' \
+              'http://localhost:8000/api/v1/plugins/search/?name_exact=pl-ghactions-testtemplate&version=1.2.3'
+          )"
+          if [ "$(jq -r '.count' <<< "$res")" != 1 ]; then
+            echo "::error::expected exactly one registered plugin"
+            echo "$res"
+            exit 1
+          fi
