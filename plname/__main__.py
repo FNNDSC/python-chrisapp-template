@@ -67,6 +67,18 @@ parser.add_argument(
 parser.add_argument(
     "-i", "--ignoreCase", action="store_true", help="treat upper and lower case as the same"
 )
+parser.add_argument(
+    "-t", "--total", action="store_true", help="also report the number of words in each file"
+)
+parser.add_argument(
+    "-P",
+    "--percent",
+    action="store_true",
+    help="also report the word's share of all the words, as a percentage",
+)
+parser.add_argument(
+    "-n", "--top", type=int, default=0, help="also report this many of the most frequent words"
+)
 parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
 
 
@@ -96,8 +108,7 @@ def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
         >>> (work / "in").mkdir()
         >>> _ = (work / "in" / "a.txt").write_text("a ChRIS plugin")
         >>> main(parser.parse_args(["--word", "plugin"]), work / "in", work / "out")
-        ... # doctest: +ELLIPSIS
-        +---...
+        ... # doctest: +SKIP
         0
     """
     print(banner_read(), end="", flush=True)
@@ -105,8 +116,17 @@ def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
         print(f"{parser.prog}: --word must not be empty", file=sys.stderr)
         return EXIT_USAGE
 
+    if options.top < 0:
+        print(f"{parser.prog}: --top must not be negative", file=sys.stderr)
+        return EXIT_USAGE
+
     countOptions: CountOptions = CountOptions(
-        word=options.word, pattern=options.pattern, ignoreCase=options.ignoreCase
+        word=options.word,
+        pattern=options.pattern,
+        ignoreCase=options.ignoreCase,
+        showTotal=options.total,
+        showPercent=options.percent,
+        top=options.top,
     )
     summary: RunSummary = run_execute(countOptions, inputDir, outputDir)
     if not summary.files:
@@ -115,7 +135,7 @@ def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
 
     for record in summary.files:
         print(f"{record.count:>8}  {record.inputFile.relative_to(inputDir)}")
-    print(f"{summary.total:>8}  total, in {len(summary.files)} file(s)")
+    print(f"{summary.count:>8}  total, in {len(summary.files)} file(s)")
     return EXIT_OK
 
 

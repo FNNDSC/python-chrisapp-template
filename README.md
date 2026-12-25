@@ -36,15 +36,15 @@ It is also possible to develop within a _ChRIS_ system itself, where all you nee
 
 You need git and [uv](docs/how-to.adoc#install-uv). You do not need to install Python, because uv downloads it.
 
-1. On GitHub, click **Use this template** and name the new repository. This example uses `pl-brain_volume`.
+1. On GitHub, click **Use this template** and name the new repository. This example uses `pl-count_word`.
 
-   The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `brain_volume`, becomes the name of the Python package and of the command.
+   The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `count_word`, becomes the name of the Python package and of the command.
 
 2. Clone the repository, set the names, and install:
 
     ```shell
-    git clone https://github.com/YOU/pl-brain_volume.git && cd pl-brain_volume
-    uv run --no-project bootstrap.py --title "Brain volume" --description "A ChRIS plugin that measures brain volume"
+    git clone https://github.com/YOU/pl-count_word.git && cd pl-count_word
+    uv run --no-project bootstrap.py --title "Count a word" --description "A ChRIS plugin that counts a word in text files"
     uv sync --extra dev && source .venv/bin/activate
     ruff check --fix . && ruff format .
     ```
@@ -53,13 +53,29 @@ You need git and [uv](docs/how-to.adoc#install-uv). You do not need to install P
 
     ```shell
     mkdir incoming && echo "hello ChRIS, I am a ChRIS plugin" > incoming/hello.txt
-    brain_volume --word ChRIS incoming/ outgoing/
+    count_word --word ChRIS incoming/ outgoing/
     cat outgoing/hello.count.txt
     ```
 
-This prints `2`. You now have a working plugin called `brain_volume`. For now it counts words, which is the example analysis that comes with the template.
+This prints `count: 2`, because the word `ChRIS` occurs twice in `hello.txt`. You now have a working plugin called `count_word`. It counts how often a word occurs in each text file, which is the example analysis that comes with the template.
 
-The analysis is in `brain_volume/brain_volume.py`. Open that file in your editor, change it, and run the command again. You do not need to reinstall or rebuild anything.
+The example has a few more flags, so that you can see how flags work before you write your own:
+
+```shell
+count_word --word ChRIS --total --percent --top 3 incoming/ outgoing/
+cat outgoing/hello.count.txt
+```
+
+```
+count: 2
+total: 7
+percent: 28.57
+top: ChRIS 2, I 1, a 1
+```
+
+`--total` adds the number of words in the file, `--percent` adds the word's share of them, and `--top 3` adds the three most frequent words.
+
+To make the plugin your own, replace the word counting with your analysis. It is in `count_word/count_word.py`. Open that file in your editor, change it, and run the command again. You do not need to reinstall or rebuild anything.
 
 Run the tests at any time with `pytest`.
 
@@ -67,7 +83,7 @@ Run the tests at any time with `pytest`.
 
 The project already contains a `Dockerfile` and a GitHub Actions workflow. You do not have to write either one, and you can ignore both until you are ready to release.
 
-- **Container.** `docker build -t pl-brain_volume .` builds the image. The [tutorial](docs/tutorial.adoc) covers this step. If the plugin fails only inside the container, you can [debug it there with your source mounted](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted), without rebuilding the image after each change.
+- **Container.** `docker build -t pl-count_word .` builds the image. The [tutorial](docs/tutorial.adoc) covers this step. If the plugin fails only inside the container, you can [debug it there with your source mounted](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted), without rebuilding the image after each change.
 - **CI/CD.** On every push, the workflow runs the tests, builds the image, and runs the tests again inside the image. When you push a version tag, it publishes the image and registers the plugin with _ChRIS_. Publishing to Docker Hub and registering with _ChRIS_ need credentials, and the command `ci_setup` stores them for you. See [Release](docs/how-to.adoc#release).
 - **Other ChRIS systems.** [Register the plugin with a ChRIS](docs/how-to.adoc#register-the-plugin-with-a-chris) explains how to add the plugin to a _ChRIS_ of your own or to the shared index of plugins.
 

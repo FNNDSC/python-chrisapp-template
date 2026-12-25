@@ -50,7 +50,22 @@ linecount --word ChRIS incoming/ outgoing/
 cat outgoing/notes.count.txt
 ----
 
-The result is `3`, because the word occurs three times in the file.
+The result is `count: 3`, because the word occurs three times in the file.
+
+The example plugin has more flags. `--total` adds the number of words in the file, and `--percent` adds the word's share of them:
+
+[source,shell]
+----
+linecount --word ChRIS --total --percent incoming/ outgoing/
+cat outgoing/notes.count.txt
+----
+
+[source,text]
+----
+count: 3
+total: 7
+percent: 42.86
+----
 
 The plugin also prints a line of JSON. This is a record of the run: its duration, the host, and whether it succeeded. You can ignore it during this tutorial.
 
@@ -58,33 +73,43 @@ The plugin also prints a line of JSON. This is a record of the run: its duration
 
 Open `linecount/linecount.py`. This is the file that holds the analysis, and a comment in it marks the function to change. That function is `file_process`. It receives the path of one input file and the path of one output file.
 
-Find the line that computes `count`:
+Find the two lines that compute `count` and `total`:
 
 [source,python]
 ----
     count: int = occurrences_count(text, options.word, options.ignoreCase)
+    total: int = words_count(text)
 ----
 
-Replace it with a loop over the lines of the file:
+Replace them with a loop over the lines of the file. `count` becomes the number of lines that contain the word, and `total` becomes the number of lines:
 
 [source,python]
 ----
+    lines: list[str] = text.splitlines()
     count: int = 0
-    for line in text.splitlines():
+    for line in lines:
         found: bool = occurrences_count(line, options.word, options.ignoreCase) > 0
         if found:
             count += 1
+    total: int = len(lines)
 ----
 
 Save the file and run the same command again:
 
 [source,shell]
 ----
-linecount --word ChRIS incoming/ outgoing/
+linecount --word ChRIS --total --percent incoming/ outgoing/
 cat outgoing/notes.count.txt
 ----
 
-The result is now `2`, because two lines contain the word.
+[source,text]
+----
+count: 2
+total: 3
+percent: 66.67
+----
+
+Two of the three lines contain the word.
 
 You did not reinstall or rebuild anything. The command runs the code in your checkout, so every edit takes effect the next time you run it.
 
@@ -101,7 +126,17 @@ First add the field. In `linecount/linecount.py`, find the class `CountOptions` 
     word: str = DEFAULT_WORD
     pattern: str = DEFAULT_PATTERN
     ignoreCase: bool = False
+    showTotal: bool = False
+    showPercent: bool = False
+    top: int = 0
     invert: bool = False
+----
+
+The docstring of the class lists its fields under `Attributes:`. Add a line there too:
+
+[source,python]
+----
+        invert: Count the lines that do not contain the word.
 ----
 
 Use the field in `file_process`. Change `if found:` to:
@@ -128,6 +163,9 @@ In the same file, the function `main` creates the `CountOptions` object. Pass th
         word=options.word,
         pattern=options.pattern,
         ignoreCase=options.ignoreCase,
+        showTotal=options.total,
+        showPercent=options.percent,
+        top=options.top,
         invert=options.invert,
     )
 ----
@@ -136,11 +174,18 @@ Run the plugin with the new flag:
 
 [source,shell]
 ----
-linecount --invert incoming/ outgoing/
+linecount --invert --total --percent incoming/ outgoing/
 cat outgoing/notes.count.txt
 ----
 
-The result is `1`. `linecount --help` now lists the flag as well.
+[source,text]
+----
+count: 1
+total: 3
+percent: 33.33
+----
+
+One of the three lines does not contain the word. `linecount --help` now lists the flag as well.
 
 When the plugin runs in _ChRIS_, this flag appears as a checkbox in a web form, and your help text is its label. For that reason a flag must be a string, a number or an on/off switch, and it must have a default. xref:concepts.adoc[Concepts] explains this in more detail.
 
@@ -153,13 +198,14 @@ Run the tests:
 pytest
 ----
 
-Four tests fail. This is expected: they still test for counting words, and the plugin now counts lines.
+Five tests fail. This is expected: they still test for counting words, and the plugin now counts lines.
 
 The first failure is in the docstring of `file_process`. The example in the docstring is run as a test. Its input, `"ChRIS and ChRIS"`, is a single line, so change both `2` values in that example to `1`.
 
-The other three failures are in `tests/test_linecount.py`:
+The other four failures are in `tests/test_linecount.py`. Each test file there has one line, which changes the expected numbers:
 
-* In `test_run_execute_mirrorsTheTree`, the file `plain.count.txt` now contains `"1\n"`, and `summary.total` is `1`.
+* In `test_run_execute_mirrorsTheTree`, the file `plain.count.txt` now contains `"count: 1\n"`, and `summary.count` is `1`.
+* In `test_run_execute_reportsWhatIsAskedFor`, the report is now `"count: 1\ntotal: 1\npercent: 100.00\ntop: ChRIS 2, I 1\n"`, and the summary is `(1, 2, 50.0)`.
 * In `test_main_succeeds`, the total line is now `"2  total, in 2 file(s)"`.
 * In `test_parser_isWhatChrisAccepts`, add `"invert"` to the set of flag names.
 
@@ -172,18 +218,20 @@ def test_run_execute_invertCountsTheOtherLines(tree: tuple[Path, Path]) -> None:
     inputDir, outputDir = tree
     options: CountOptions = CountOptions(word="ChRIS", invert=True)
     summary: RunSummary = run_execute(options, inputDir, outputDir)
-    assert (outputDir / "plain.count.txt").read_text() == "0\n"
-    assert (outputDir / "sub" / "deep.count.txt").read_text() == "1\n"
-    assert summary.total == 1
+    assert (outputDir / "plain.count.txt").read_text() == "count: 0\n"
+    assert (outputDir / "sub" / "deep.count.txt").read_text() == "count: 1\n"
+    assert summary.count == 1
 ----
 
-Run `pytest` again. It reports 18 passed. Commit your work:
+Run `pytest` again. It reports 26 passed. Commit your work:
 
 [source,shell]
 ----
 ruff check --fix . && ruff format .
 git add -A && git commit -m "Count matching lines"
 ----
+
+The `ruff` line also removes the import of `words_count` from `linecount/linecount.py`, which the new code no longer uses.
 
 You now have a working, tested program. The remaining steps package and publish it.
 
