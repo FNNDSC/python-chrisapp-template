@@ -25,4 +25,8 @@ COPY . ${SRCDIR}
 RUN pip install --no-cache-dir ${SRCDIR} && rm -rf ${SRCDIR}
 
 WORKDIR /
+# No USER line, on purpose: ChRIS chooses the user when it starts the container,
+# and the input and output directories are owned to match. A user fixed here
+# could be refused when writing its output. CI runs the image as a non-root user.
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["plname", "--help"]
