@@ -74,8 +74,11 @@ A new plugin has a number of files. You only need to edit one of them to start: 
 |`brain_volume/counting/`
 |An example of a subpackage. Delete it if you do not use it.
 
-|`brain_volume/data/`, `brain_volume/resources.py`
-|An example of a data file and the code that reads it. Delete them if you do not use them.
+|`brain_volume/data/banner.txt`
+|The title that the plugin prints when it starts. By convention, a _ChRIS_ plugin shows its name in the slanted figlet font. `bootstrap.py` draws it from the plugin's name. To redraw it, run `uvx pyfiglet -f slant -w 200 pl-brain_volume`.
+
+|`brain_volume/resources.py`
+|The code that reads the banner. It is also the example of how to read a data file.
 
 |`tests/`
 |The tests.

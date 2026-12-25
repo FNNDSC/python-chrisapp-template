@@ -38,8 +38,8 @@ def resource_read(name: str) -> str:
         The file's contents, decoded as UTF-8.
 
     Example:
-        >>> len(resource_read("banner.txt").splitlines())
-        4
+        >>> resource_read("banner.txt").strip() != ""
+        True
     """
     return files(PACKAGE_NAME).joinpath(DATA_DIRECTORY, name).read_text(encoding="utf-8")
 
@@ -51,7 +51,7 @@ def banner_read() -> str:
         The banner, ending in a newline.
 
     Example:
-        >>> banner_read().startswith("+--")
+        >>> len(banner_read().splitlines()) > 1
         True
     """
     return resource_read(BANNER_FILE)

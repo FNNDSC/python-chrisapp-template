@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyfiglet>=1.0"]
+# ///
 """Turn a fresh copy of python-chrisapp-template into your own ChRIS plugin.
 
 The template works as it is, under the placeholder names ``pl-plname`` (the
@@ -15,6 +19,8 @@ Key components:
     - packageName_derive: the Python package name a plugin name implies.
     - identity_validate: refuse names that would not work.
     - text_rewrite: replace the placeholders in one file's text.
+    - slant_render: a name in the slanted figlet font.
+    - banner_render: the banner the plugin prints when it starts.
     - template_apply: rewrite, rename and remove files on disk.
     - main: command-line entry point.
 
@@ -24,8 +30,11 @@ Typical usage:
     python bootstrap.py --name pl-brain_volume --dry-run
 
 Dependencies:
-    Standard library only. Python 3.11 or later. Run from a copy of the
-    template that has not been bootstrapped yet.
+    Python 3.11 or later, and optionally ``pyfiglet``, which draws the plugin's
+    name in the slanted figlet font that ChRIS plugins show by convention.
+    ``uv run --no-project bootstrap.py`` reads the block at the top of this file
+    and supplies it; run with plain ``python`` and without it, the banner is a
+    plain box. Run from a copy of the template that has not been bootstrapped yet.
 """
 
 from __future__ import annotations
@@ -52,6 +61,8 @@ PLUGIN_README: str = "README.plugin.md"
 README: str = "README.md"
 BANNER: str = "data/banner.txt"
 BANNER_WIDTH: int = 44
+# Wide enough that a long plugin name is drawn on one row.
+SLANT_WIDTH: int = 200
 # The last entry is what an editable install of the template leaves behind.
 TEMPLATE_ONLY: tuple[str, ...] = (
     "docs",
@@ -202,14 +213,41 @@ def text_rewrite(text: str, identity: PluginIdentity) -> str:
     return PACKAGE_BOUNDARY.sub(identity.packageName, text)
 
 
-def banner_render(identity: PluginIdentity) -> str:
+def slant_render(text: str) -> str:
+    """Draw text in the slanted figlet font, the convention for a ChRIS plugin's title.
+
+    Args:
+        text: What to draw, usually the plugin's name.
+
+    Returns:
+        Several lines of text ending in a newline, with no trailing spaces; or
+        an empty string when ``pyfiglet`` is not installed.
+
+    Example:
+        >>> len(slant_render("pl-bv").splitlines()) in (0, 6)
+        True
+    """
+    try:
+        import pyfiglet
+    except ImportError:
+        return ""
+    drawn: str = pyfiglet.figlet_format(text, font="slant", width=SLANT_WIDTH)
+    lines: list[str] = [line.rstrip() for line in drawn.splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines) + "\n"
+
+
+def banner_render(identity: PluginIdentity, slant: str = "") -> str:
     """Draw the banner the plugin prints when it starts.
 
     Args:
         identity: Supplies the plugin's name and title.
+        slant: The plugin's name already drawn by ``slant_render``, if it could be.
 
     Returns:
-        A box of text, ending in a newline.
+        The slanted name with the title beneath it; or, with no slanted name,
+        a box holding the name and the title. Either ends in a newline.
 
     Example:
         >>> me = PluginIdentity("pl-bv", "bv", "Brain volume", "Measures", "acme", "a@b.c")
@@ -218,7 +256,13 @@ def banner_render(identity: PluginIdentity) -> str:
         |  pl-bv                                     |
         |  Brain volume                              |
         +--------------------------------------------+
+        >>> print(banner_render(me, "/pl-bv/" + chr(10)), end="")
+        /pl-bv/
+        <BLANKLINE>
+        Brain volume
     """
+    if slant:
+        return f"{slant}\n{identity.title}\n"
     width: int = max(BANNER_WIDTH, len(identity.pluginName) + 4, len(identity.title) + 4)
     rule: str = "+" + "-" * width + "+"
     rows: list[str] = [f"|  {line:<{width - 2}}|" for line in (identity.pluginName, identity.title)]
@@ -304,7 +348,7 @@ def template_apply(root: Path, identity: PluginIdentity, dryRun: bool = False) -
         >>> _ = (work / "README.md").write_text("the template")
         >>> _ = (work / "README.plugin.md").write_text("# pl-plname")
         >>> me = PluginIdentity("pl-bv", "bv", "Brain volume", "Measures", "acme", "a@b.c")
-        >>> for line in template_apply(work, me): print(line)
+        >>> for line in template_apply(work, me): print(line.split("  (")[0])
         remove   README.md
         move     README.plugin.md -> README.md
         move     plname/plname.py -> bv/bv.py
@@ -332,10 +376,12 @@ def template_apply(root: Path, identity: PluginIdentity, dryRun: bool = False) -
         actions.extend(_file_convert(root, path, identity, dryRun))
 
     banner: Path = Path(identity.packageName) / BANNER
-    actions.append(f"write    {banner.as_posix()}")
+    slant: str = slant_render(identity.pluginName)
+    note: str = "" if slant else "  (a plain box: run with uv for the slanted figlet title)"
+    actions.append(f"write    {banner.as_posix()}{note}")
     if not dryRun:
         (root / banner).parent.mkdir(parents=True, exist_ok=True)
-        (root / banner).write_text(banner_render(identity), encoding="utf-8")
+        (root / banner).write_text(banner_render(identity, slant), encoding="utf-8")
         _emptyDirectories_remove(root / PLACEHOLDER_PACKAGE)
     return actions
 

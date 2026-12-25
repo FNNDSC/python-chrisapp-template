@@ -40,18 +40,25 @@ jobs:
         run: |
           python style_check.py bootstrap.py style_check.py kit/ci_setup.py
           python -m doctest bootstrap.py kit/ci_setup.py
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Run through uv, as the README says: uv supplies pyfiglet, which draws the
+      # plugin's name in the slanted figlet font. A box means it was not drawn.
       - name: Bootstrap
         run: |
-          python bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \
+          uv run --no-project bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \
             --description "A ChRIS plugin made by the template's own tests" \
             --organization FNNDSC
           test -d "${{ matrix.plugin.package }}"
           test ! -e plname && test ! -e bootstrap.py && test ! -e docs
+          cat "${{ matrix.plugin.package }}/data/banner.txt"
+          if grep -q -- '+---' "${{ matrix.plugin.package }}/data/banner.txt"; then
+            echo "::error::the banner is the plain box, not the slanted name"
+            exit 1
+          fi
           if grep -rnI --exclude-dir=.git --exclude-dir=__pycache__ --exclude=style_check.py -e plname .; then
             echo "::error::placeholder left behind"
             exit 1
           fi
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # --locked proves that the lock file survives the renaming.
       - name: Install, lint and test the generated plugin
         run: |
