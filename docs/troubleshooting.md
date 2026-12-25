@@ -43,7 +43,7 @@ The plugin is writing somewhere other than its output directory. In _ChRIS_ the 
 `chris_plugin_info` finds the plugin by looking for installed packages that depend on `chris_plugin`.
 
 - None found: the plugin is not installed (`pip install .`), or `chris_plugin` is missing from `dependencies` in `pyproject.toml`.
-- Several found: the environment holds more than one plugin, for instance yours and one it is built on. Name yours: `chris_plugin_info --dock-image … yourpackage`.
+- Several found: the environment holds more than one plugin, for instance yours and one it is built on. Name yours: `chris_plugin_info --dock-image … yourpackage`. If the extra one is `plname`, the template was installed in this environment before `bootstrap.py` ran: `pip uninstall plname`.
 
 ### `Action cannot be used with a ChRIS plugin` / `Unsupported parameter type`
 

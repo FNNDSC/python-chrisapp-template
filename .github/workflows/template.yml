@@ -35,8 +35,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Check the bootstrap script itself
+        # Nothing is installed yet: installing the template here would leave a
+        # second plugin, "plname", in the environment of the generated one.
         run: |
-          pip install -e ".[dev]"
           python style_check.py bootstrap.py style_check.py
           python -m doctest bootstrap.py
       - name: Bootstrap
