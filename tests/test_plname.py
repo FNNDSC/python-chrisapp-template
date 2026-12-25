@@ -20,7 +20,7 @@ from chris_plugin.parameters import serialize
 
 from plname import CountOptions, RunSummary, __version__, run_execute
 from plname.__main__ import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main, parser
-from plname.counting import occurrences_count
+from plname.counting import frequencies_rank, occurrences_count, words_count
 from plname.resources import banner_read
 
 IMAGE: str = f"docker.io/fnndsc/pl-plname:{__version__}"
@@ -62,10 +62,33 @@ def test_run_execute_mirrorsTheTree(tree: tuple[Path, Path]) -> None:
     """Each selected input file gets an output file at the same relative path."""
     inputDir, outputDir = tree
     summary: RunSummary = run_execute(CountOptions(word="ChRIS"), inputDir, outputDir)
-    assert (outputDir / "plain.count.txt").read_text() == "2\n"
-    assert (outputDir / "sub" / "deep.count.txt").read_text() == "0\n"
+    assert (outputDir / "plain.count.txt").read_text() == "count: 2\n"
+    assert (outputDir / "sub" / "deep.count.txt").read_text() == "count: 0\n"
     assert not (outputDir / "skipped.count.txt").exists()
-    assert summary.total == 2
+    assert summary.count == 2
+
+
+def test_run_execute_reportsWhatIsAskedFor(tree: tuple[Path, Path]) -> None:
+    """The total, the percentage and the most frequent words are reported on request."""
+    inputDir, outputDir = tree
+    options: CountOptions = CountOptions(word="ChRIS", showTotal=True, showPercent=True, top=2)
+    summary: RunSummary = run_execute(options, inputDir, outputDir)
+    report: str = (outputDir / "plain.count.txt").read_text()
+    assert report == "count: 2\ntotal: 7\npercent: 28.57\ntop: ChRIS 2, I 1\n"
+    assert (summary.count, summary.total, summary.percent) == (2, 11, 18.18)
+
+
+def test_words_count_ignoresPunctuation() -> None:
+    """Punctuation separates words and is not a word."""
+    assert words_count("hello ChRIS, I am a ChRIS plugin") == 7
+    assert words_count("") == 0
+
+
+def test_frequencies_rank_ordersByCountThenWord() -> None:
+    """The most frequent word is first, and ties are alphabetical."""
+    ranked = frequencies_rank("b a B c a b", 2, ignoreCase=True)
+    assert [(entry.word, entry.count) for entry in ranked] == [("b", 3), ("a", 2)]
+    assert frequencies_rank("b a b", 0) == []
 
 
 def test_main_succeeds(tree: tuple[Path, Path], capsys: pytest.CaptureFixture[str]) -> None:
@@ -86,12 +109,20 @@ def test_main_refusesEmptyWord(tree: tuple[Path, Path]) -> None:
     """An unusable flag value is a usage error."""
     inputDir, outputDir = tree
     assert main(parser.parse_args(["--word", ""]), inputDir, outputDir) == EXIT_USAGE
+    assert main(parser.parse_args(["--top", "-1"]), inputDir, outputDir) == EXIT_USAGE
 
 
 def test_parser_isWhatChrisAccepts() -> None:
     """Every flag serialises into the plugin description, and none is required."""
     specs = serialize(parser)
-    assert {spec["name"] for spec in specs} == {"word", "pattern", "ignoreCase"}
+    assert {spec["name"] for spec in specs} == {
+        "word",
+        "pattern",
+        "ignoreCase",
+        "total",
+        "percent",
+        "top",
+    }
     assert all(spec["optional"] for spec in specs)
 
 

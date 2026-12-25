@@ -74,7 +74,7 @@ jobs:
           mkdir -p /tmp/incoming
           echo 'on-the-metal test is a very testy test' > /tmp/incoming/ghaction.txt
           "${{ matrix.plugin.package }}" --word test /tmp/incoming /tmp/outgoing
-          test "$(cat /tmp/outgoing/ghaction.count.txt)" = 2
+          test "$(cat /tmp/outgoing/ghaction.count.txt)" = "count: 2"
 
   chris:
     name: Register the generated plugin with ChRIS

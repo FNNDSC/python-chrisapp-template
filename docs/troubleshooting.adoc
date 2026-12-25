@@ -3,7 +3,7 @@
 :toc-title: Messages
 :toclevels: 2
 
-This page lists error messages you may see, grouped by when they occur. Each entry gives the cause and the fix. The examples use the plugin `pl-brain_volume` with the package `brain_volume`.
+This page lists error messages you may see, grouped by when they occur. Each entry gives the cause and the fix. The examples use the plugin `pl-count_word` with the package `count_word`.
 
 == Starting the plugin
 
@@ -47,11 +47,11 @@ To reproduce the error on your machine, run xref:how-to.adoc#test-inside-the-ima
 *Fix:* Write results to the output directory. For temporary files, use a directory created with `tempfile`. Some libraries write a cache to the home directory. Most of them read an environment variable that changes this location, and you can set that variable in the `Dockerfile`.
 
 [[uv-run-yourpackage--fails-with-yourpackage-is-not-a-package]]
-=== `uv run brain_volume …` fails with `'brain_volume' is not a package`
+=== `uv run count_word …` fails with `'count_word' is not a package`
 
 *Cause:* The command and the package directory have the same name. In the top directory of the repository, `uv run` interprets the name as the directory and tries to run the directory as a script.
 
-*Fix:* Activate the environment with `source .venv/bin/activate` and run `brain_volume …` directly. Alternatively, use `uv run python -m brain_volume …`.
+*Fix:* Activate the environment with `source .venv/bin/activate` and run `count_word …` directly. Alternatively, use `uv run python -m count_word …`.
 
 [[the-lockfile-at-uvlock-needs-to-be-updated-but---locked-was-provided]]
 === `The lockfile at uv.lock needs to be updated, but --locked was provided`
@@ -76,7 +76,7 @@ To reproduce the error on your machine, run xref:how-to.adoc#test-inside-the-ima
 
 *Fix, if none was found:* Install the plugin with `uv sync --extra dev`, and check that `chris_plugin` is listed under `dependencies` in `pyproject.toml`.
 
-*Fix, if several were found:* The environment contains more than one plugin. Pass the name of yours: `chris_plugin_info --dock-image … brain_volume`. If the other plugin is called `plname`, the template was installed into this environment before `bootstrap.py` was run. `uv sync --extra dev` removes it.
+*Fix, if several were found:* The environment contains more than one plugin. Pass the name of yours: `chris_plugin_info --dock-image … count_word`. If the other plugin is called `plname`, the template was installed into this environment before `bootstrap.py` was run. `uv sync --extra dev` removes it.
 
 [[action-cannot-be-used-with-a-chris-plugin--unsupported-parameter-type]]
 === `Action cannot be used with a ChRIS plugin` or `Unsupported parameter type`
@@ -114,7 +114,7 @@ To reproduce the error on your machine, run xref:how-to.adoc#test-inside-the-ima
 [[tag-v123-does-not-match-__version__-122]]
 === `tag v1.2.3 does not match __version__ 1.2.2`
 
-*Cause:* The git tag and the version in `brain_volume/__init__.py` are different. CI requires them to be equal, so that the image tag, the registered version and the code always agree.
+*Cause:* The git tag and the version in `count_word/__init__.py` are different. CI requires them to be equal, so that the image tag, the registered version and the code always agree.
 
 *Fix:* Delete the tag, correct the tag or the version, and push the tag again.
 

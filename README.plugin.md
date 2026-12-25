@@ -12,7 +12,7 @@
 
 ## What it does
 
-For every file under the input directory that matches `--pattern`, `plname` writes a file with the same relative path and the suffix `.count.txt`, holding the number of times `--word` occurs.
+For every file under the input directory that matches `--pattern`, `plname` writes a file with the same relative path and the suffix `.count.txt`. That file holds the number of times `--word` occurs. On request it also holds the number of words in the file, the word's share of them as a percentage, and the most frequent words.
 
 ```
 incoming/                 outgoing/
@@ -39,6 +39,15 @@ docker run --rm -u "$(id -u):$(id -g)" \
 
 In _ChRIS_, add the plugin to a feed after any plugin whose output holds text files.
 
+With `--total --percent --top 3`, the output file for an input that reads `hello ChRIS, I am a ChRIS plugin` is:
+
+```
+count: 2
+total: 7
+percent: 28.57
+top: ChRIS 2, I 1, a 1
+```
+
 ## Options
 
 | Flag | Default | Meaning |
@@ -46,6 +55,9 @@ In _ChRIS_, add the plugin to a feed after any plugin whose output holds text fi
 | `-w`, `--word` | `ChRIS` | Word to count. Whole words only. |
 | `-p`, `--pattern` | `**/*.txt` | Glob selecting the input files, relative to the input directory. |
 | `-i`, `--ignoreCase` | off | Treat upper and lower case as the same. |
+| `-t`, `--total` | off | Also report the number of words in each file. |
+| `-P`, `--percent` | off | Also report the word's share of all the words, as a percentage. |
+| `-n`, `--top` | `0` | Also report this many of the most frequent words. |
 | `-V`, `--version` | | Print the version and exit. |
 
 `plname --help` prints the same list. The exit status is 0 on success, 1 if no input file matched, and 2 if a flag's value cannot be used.

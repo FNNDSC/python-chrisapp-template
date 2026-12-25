@@ -3,7 +3,7 @@
 :toc-title: Recipes
 :toclevels: 1
 
-Each section below is one task, with the commands and the code for it. The examples use the plugin from the README, `pl-brain_volume`, whose Python package and command are both `brain_volume`. Substitute your own names.
+Each section below is one task, with the commands and the code for it. The examples use the plugin from the README, `pl-count_word`, whose Python package and command are both `count_word`. It is the example plugin that comes with the template, and it counts words in text files. Substitute your own names.
 
 == Install uv
 
@@ -40,8 +40,8 @@ You can work without uv. `python -m venv .venv && source .venv/bin/activate && p
 
 A plugin has two names.
 
-* The *plugin name* is the name of the GitHub repository, of the container image, and of the plugin in _ChRIS_. Example: `pl-brain_volume`.
-* The *package name* is what Python imports and what you type to run the plugin. Example: `brain_volume`.
+* The *plugin name* is the name of the GitHub repository, of the container image, and of the plugin in _ChRIS_. Example: `pl-count_word`.
+* The *package name* is what Python imports and what you type to run the plugin. Example: `count_word`.
 
 The `pl-` prefix stands for "plugin". It is a convention and not a requirement. Nearly every _ChRIS_ plugin follows it, because it makes plugins easy to recognize in a list of repositories or images. A plugin without the prefix works exactly the same.
 
@@ -51,33 +51,33 @@ The simplest scheme is the one used here: the plugin name is `pl-` followed by t
 
 [source,shell]
 ----
-uv run --no-project bootstrap.py --name pl-brain_volume --package brain_volume
+uv run --no-project bootstrap.py --name pl-count_word --package count_word
 ----
 
 == Find your way around
 
-A new plugin has a number of files. You only need to edit one of them to start: `brain_volume/brain_volume.py`. The table lists the others so that you know what they are when you need them.
+A new plugin has a number of files. You only need to edit one of them to start: `count_word/count_word.py`. The table lists the others so that you know what they are when you need them.
 
 [cols="2,3"]
 |===
 |Path |What it is
 
-|`brain_volume/brain_volume.py`
+|`count_word/count_word.py`
 |The analysis. *Start here.*
 
-|`brain_volume/__main__.py`
+|`count_word/__main__.py`
 |The command line: the flags, and the `main` function that _ChRIS_ runs.
 
-|`brain_volume/models.py`
+|`count_word/models.py`
 |The data classes that the analysis returns.
 
-|`brain_volume/counting/`
-|An example of a subpackage. Delete it if you do not use it.
+|`count_word/counting/`
+|A subpackage with the functions that count words. It is the example of how to split code into several directories. Delete it when your own analysis replaces the word counting.
 
-|`brain_volume/data/banner.txt`
-|The title that the plugin prints when it starts. By convention, a _ChRIS_ plugin shows its name in the slanted figlet font. `bootstrap.py` draws it from the plugin's name. To redraw it, run `uvx pyfiglet -f slant -w 200 pl-brain_volume`.
+|`count_word/data/banner.txt`
+|The title that the plugin prints when it starts. By convention, a _ChRIS_ plugin shows its name in the slanted figlet font. `bootstrap.py` draws it from the plugin's name. To redraw it, run `uvx pyfiglet -f slant -w 200 pl-count_word`.
 
-|`brain_volume/resources.py`
+|`count_word/resources.py`
 |The code that reads the banner. It is also the example of how to read a data file.
 
 |`tests/`
@@ -103,16 +103,16 @@ A new plugin has a number of files. You only need to edit one of them to start: 
 
 A new flag needs changes in two files.
 
-In `brain_volume/__main__.py`, add the flag to the parser:
+In `count_word/__main__.py`, add the flag to the parser:
 
 [source,python]
 ----
 parser.add_argument(
-    "-m", "--minimum", type=int, default=0, help="ignore files with fewer occurrences"
+    "-m", "--minimum", type=int, default=0, help="ignore words with fewer letters than this"
 )
 ----
 
-In the same file, pass its value on in `main`. Then, in `brain_volume/brain_volume.py`, add a field for it to the options class, where the analysis can read it. The xref:tutorial.adoc#4-add-a-flag[tutorial] walks through a complete example.
+In the same file, pass its value on in `main`. Then, in `count_word/count_word.py`, add a field for it to the options class, where the analysis can read it. The xref:tutorial.adoc#4-add-a-flag[tutorial] walks through a complete example.
 
 _ChRIS_ shows each flag to its users as a field in a web form. That limits what a flag can be:
 
@@ -121,13 +121,13 @@ _ChRIS_ shows each flag to its users as a field in a web form. That limits what 
 * The flag has a default of that same type, and it is not `required=True`.
 * The help text is the label the user sees next to the field, so write it for that user.
 
-The test `test_parser_isWhatChrisAccepts` in `tests/test_brain_volume.py` fails when a flag breaks one of these rules. It also holds the list of expected flag names, so add the new flag's name there.
+The test `test_parser_isWhatChrisAccepts` in `tests/test_count_word.py` fails when a flag breaks one of these rules. It also holds the list of expected flag names, so add the new flag's name there.
 
 == Add a Python dependency
 
 [source,shell]
 ----
-uv add "nibabel>=5.2"
+uv add "numpy>=2"
 ----
 
 This command adds the library to `dependencies` in `pyproject.toml`, records the exact version it chose in `uv.lock`, and installs it. Commit both files.
@@ -148,69 +148,69 @@ To move every dependency to its newest allowed version, run `uv lock --upgrade`,
 A module is a new file next to the existing ones:
 
 ....
-brain_volume/
-├── brain_volume.py
-└── geometry.py        ← new
+count_word/
+├── count_word.py
+└── stemming.py        ← new
 ....
 
 [source,python]
 ----
-from brain_volume.geometry import volume_compute
+from count_word.stemming import word_stem
 ----
 
 A subpackage is a new directory that contains an `__init__.py`:
 
 ....
-brain_volume/
-├── brain_volume.py
-└── segmentation/      ← new
+count_word/
+├── count_word.py
+└── languages/         ← new
     ├── __init__.py
-    ├── model.py
-    └── postprocess.py
+    ├── english.py
+    └── german.py
 ....
 
 [source,python]
 ----
-from brain_volume.segmentation.model import mask_predict
+from count_word.languages.english import stopWords_get
 ----
 
-No configuration is needed. `pyproject.toml` installs every package it finds under `brain_volume/`. The directory `brain_volume/counting/` is a working example.
+No configuration is needed. `pyproject.toml` installs every package it finds under `count_word/`. The directory `count_word/counting/` is a working example of a subpackage.
 
 There are two common mistakes. Both work on your machine and fail in the container, and the tests that CI runs inside the image catch both.
 
 * *The directory has no `__init__.py`.* The import works from your checkout, but the directory is left out when the package is installed.
-* *The code is outside the package directory*, for example in a top-level `utils/` next to `brain_volume/`. That code is not part of the package. Move it inside, to `brain_volume/utils/`.
+* *The code is outside the package directory*, for example in a top-level `utils/` next to `count_word/`. That code is not part of the package. Move it inside, to `count_word/utils/`.
 
-Always import by the full name, `from brain_volume.something import …`. The short form, `from something import …`, only works when Python happens to be started from inside the package directory.
+Always import by the full name, `from count_word.something import …`. The short form, `from something import …`, only works when Python happens to be started from inside the package directory.
 
 == Ship a data file with the plugin
 
-Use this for any file that is not Python and that the plugin needs when it runs: a lookup table, an atlas, a template, a small model.
+Use this for any file that is not Python and that the plugin needs when it runs: a word list, a lookup table, an atlas, a small model.
 
-. Put the file in `brain_volume/data/`, or in another directory inside the package.
+. Put the file in `count_word/data/`, or in another directory inside the package.
 . Check that a pattern in `pyproject.toml` matches the file. The pattern `data/*` is already there. A new directory, or a directory inside `data/`, needs its own pattern:
 +
 [source,toml]
 ----
 [tool.setuptools.package-data]
-brain_volume = ["data/*", "atlases/*.nii.gz"]
+count_word = ["data/*", "wordlists/*.txt"]
 ----
-. Read the file with `importlib.resources`, as `brain_volume/resources.py` does:
+. Read the file with `importlib.resources`, as `count_word/resources.py` does:
 +
 [source,python]
 ----
 from importlib.resources import as_file, files
 
-text = files("brain_volume").joinpath("data", "labels.csv").read_text(encoding="utf-8")
+text = files("count_word").joinpath("wordlists", "english.txt").read_text(encoding="utf-8")
 
-# for a library that needs a real path on disk
-with as_file(files("brain_volume").joinpath("atlases", "mni.nii.gz")) as atlasPath:
-    image = nibabel.load(atlasPath)
+# for a library that needs a real path on disk and cannot take the text
+with as_file(files("count_word").joinpath("data", "model.bin")) as modelPath:
+    model = library.load(modelPath)
 ----
 
 Do not build the path from `__file__`, from the working directory, or from the layout of the repository. Those paths exist in your checkout and do not exist in the image.
 
-Large files, such as model weights of several hundred megabytes, should not go into git or into the Python package. Download them in the `Dockerfile` to a fixed directory such as `/opt/pl-brain_volume/`. Set an environment variable in the `Dockerfile` that holds this path, read the variable in the plugin, and add a flag that overrides it.
+Large files, such as model weights of several hundred megabytes, should not go into git or into the Python package. Download them in the `Dockerfile` to a fixed directory such as `/opt/pl-count_word/`. Set an environment variable in the `Dockerfile` that holds this path, read the variable in the plugin, and add a flag that overrides it.
 
 == Add a program that is not Python
 
@@ -266,7 +266,7 @@ Add a flag for the number of workers and give it a default of 1. All workers sha
 
 == Ask for memory, CPUs or a GPU
 
-The constants near the top of `brain_volume/__main__.py` state what one run of the plugin needs. They are passed to the `@chris_plugin` decorator, and the compute resource reserves that amount for each run.
+The constants near the top of `count_word/__main__.py` state what one run of the plugin needs. They are passed to the `@chris_plugin` decorator, and the compute resource reserves that amount for each run.
 
 [source,python]
 ----
@@ -289,7 +289,7 @@ Some plugins create data or fetch it from somewhere, and so have nothing to read
 def main(options: Namespace, outputDir: Path) -> int: ...
 ----
 
-`chris_plugin` reads the signature and registers the plugin as type `fs`. The command line becomes `brain_volume [--flags] outputdir/`.
+`chris_plugin` reads the signature and registers the plugin as type `fs`. The command line becomes `count_word [--flags] outputdir/`.
 
 == Report failure
 
@@ -315,17 +315,17 @@ Use this when the plugin works on your machine and fails in the container. Norma
 
 [source,shell]
 ----
-docker build -t localhost/you/pl-brain_volume .
+docker build -t localhost/you/pl-count_word .
 docker run --rm -it -u "$(id -u):$(id -g)" \
     -v "$PWD:/src:ro" -e PYTHONPATH=/src \
     -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
-    localhost/you/pl-brain_volume brain_volume /incoming /outgoing
+    localhost/you/pl-count_word count_word /incoming /outgoing
 ----
 
 The second line of the `docker run` command is what makes this work:
 
 * `-v "$PWD:/src:ro"` mounts your checkout in the container at `/src`.
-* `-e PYTHONPATH=/src` tells Python to look in `/src` first. Python then imports `brain_volume` from your checkout and not from the copy installed in the image.
+* `-e PYTHONPATH=/src` tells Python to look in `/src` first. Python then imports `count_word` from your checkout and not from the copy installed in the image.
 
 Everything else still comes from the image: the Python interpreter, the libraries, and any other programs. Edit a file on your machine, run the `docker run` command again, and the container runs the edited code.
 
@@ -344,7 +344,7 @@ Run the same `docker run` command. The `-it` option connects your keyboard to th
 
 [source,text]
 ----
-> /src/brain_volume/brain_volume.py(87)file_process()
+> /src/count_word/count_word.py(121)file_process()
 -> text: str = inputFile.read_text(encoding="utf-8", errors="replace")
 (Pdb) p inputFile.name
 'hello.txt'
@@ -362,18 +362,18 @@ A shell lets you check things by hand: whether a program is installed, which ver
 docker run --rm -it -u "$(id -u):$(id -g)" \
     -v "$PWD:/src:ro" -e PYTHONPATH=/src \
     -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
-    localhost/you/pl-brain_volume bash
+    localhost/you/pl-count_word bash
 ----
 
 Inside the container you can run the plugin and anything else in the image:
 
 [source,shell]
 ----
-brain_volume /incoming /outgoing
-python -c "import brain_volume; print(brain_volume.__file__)"
+count_word /incoming /outgoing
+python -c "import count_word; print(count_word.__file__)"
 ----
 
-The second command prints `/src/brain_volume/__init__.py`, which confirms that Python is using your checkout.
+The second command prints `/src/count_word/__init__.py`, which confirms that Python is using your checkout.
 
 === Limits of this method
 
@@ -386,12 +386,12 @@ This recipe runs the tests against the plugin as it is installed in the image. C
 
 [source,shell]
 ----
-docker build -t localhost/you/pl-brain_volume .
-docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/you/pl-brain_volume \
-    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs brain_volume --doctest-modules"
+docker build -t localhost/you/pl-count_word .
+docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/you/pl-count_word \
+    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs count_word --doctest-modules"
 ----
 
-Only the `tests/` directory is mounted, and the working directory is `/tmp`. The only `brain_volume` that Python can import is therefore the one that was installed into the image. This catches three mistakes that the tests on your machine cannot catch:
+Only the `tests/` directory is mounted, and the working directory is `/tmp`. The only `count_word` that Python can import is therefore the one that was installed into the image. This catches three mistakes that the tests on your machine cannot catch:
 
 * a subpackage that has no `__init__.py`;
 * a data file that no `package-data` pattern matches;
@@ -401,7 +401,7 @@ Only the `tests/` directory is mounted, and the working directory is `/tmp`. The
 
 To release a version, you set the version number and push a git tag. CI then builds the image, tags it with that version, publishes it, and registers the plugin with _ChRIS_.
 
-. Set the version in `brain_volume/__init__.py`:
+. Set the version in `count_word/__init__.py`:
 +
 [source,python]
 ----
@@ -413,7 +413,7 @@ __version__: str = "1.1.0"
 [source,shell]
 ----
 git switch main && git pull
-git tag -a v1.1.0 -m "pl-brain_volume 1.1.0"
+git tag -a v1.1.0 -m "pl-count_word 1.1.0"
 git push origin v1.1.0
 ----
 . Wait for the workflow to finish. Then pull the image and run it once to confirm that it works.
@@ -475,8 +475,8 @@ A _ChRIS_ registers a plugin from its _descriptor_. The descriptor is a JSON fil
 
 [source,shell]
 ----
-docker run --rm ghcr.io/you/pl-brain_volume:1.1.0 \
-    chris_plugin_info --dock-image ghcr.io/you/pl-brain_volume:1.1.0 > pl-brain_volume.json
+docker run --rm ghcr.io/you/pl-count_word:1.1.0 \
+    chris_plugin_info --dock-image ghcr.io/you/pl-count_word:1.1.0 > pl-count_word.json
 ----
 
 The name after `--dock-image` is the image that _ChRIS_ will pull when it runs the plugin. That image must be published, and it must be public.
@@ -489,7 +489,7 @@ https://github.com/FNNDSC/chris-plugins[FNNDSC/chris-plugins] is the index of _C
 
 To add your plugin, or to update it to a new version, open a pull request on that repository:
 
-. Add the descriptor as `plugins/pl-brain_volume.json`. The file name must be the plugin's name.
+. Add the descriptor as `plugins/pl-count_word.json`. The file name must be the plugin's name.
 . In the commit message, state that the descriptor was produced by the plugin's own `chris_plugin_info`.
 . If the plugin has a flag whose name contains `password`, `token`, `secret` or `key`, set that flag's default to an empty string in the descriptor. The index is public.
 
@@ -511,7 +511,7 @@ Inside `chell`, register your plugin from its descriptor:
 
 [source,shell]
 ----
-sudo plugin add --json ./pl-brain_volume.json
+sudo plugin add --json ./pl-count_word.json
 ----
 
 `sudo` asks for the administrator's name and password and uses them for that one command.
@@ -524,10 +524,10 @@ For this reason, a plain path after `--json` is a path on the computer where `ch
 |===
 |What you type |Where `chell` reads the file
 
-|`--json ./pl-brain_volume.json`
+|`--json ./pl-count_word.json`
 |On the computer where `chell` is running. This is the usual case.
 
-|`--json cube:/home/you/uploads/pl-brain_volume.json`
+|`--json cube:/home/you/uploads/pl-count_word.json`
 |In the file storage of the _ChRIS_. Use this form when the descriptor has already been uploaded there.
 |===
 
@@ -554,7 +554,7 @@ The administrator's API of a _ChRIS_ accepts the descriptor directly:
 [source,shell]
 ----
 curl -u ADMIN:PASSWORD \
-    -F fname=@pl-brain_volume.json -F compute_names=COMPUTE_RESOURCE \
+    -F fname=@pl-count_word.json -F compute_names=COMPUTE_RESOURCE \
     https://cube.example.org/chris-admin/api/v1/
 ----
 
@@ -588,7 +588,7 @@ Each time the plugin runs, it prints one line of JSON to standard error when it 
 
 The line comes from the `@timed` decorator on `main`, which is part of the https://github.com/FNNDSC/pflog[pflog] library.
 
-The record includes the host name, the user name and the working directory. To turn it off, pass `NullReporter` to `@timed` in `brain_volume/__main__.py`:
+The record includes the host name, the user name and the working directory. To turn it off, pass `NullReporter` to `@timed` in `count_word/__main__.py`:
 
 [source,python]
 ----
@@ -611,7 +611,7 @@ To check on your machine:
 
 [source,shell]
 ----
-ruff check . && ruff format --check . && python style_check.py brain_volume tests
+ruff check . && ruff format --check . && python style_check.py count_word tests
 ----
 
 To fix most findings automatically:
