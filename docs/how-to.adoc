@@ -340,12 +340,12 @@ def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> Fi
     text: str = inputFile.read_text(encoding="utf-8", errors="replace")
 ----
 
-Run the same `docker run` command. The `-it` option connects your keyboard to the container, which the debugger needs. The program stops at the breakpoint and shows a prompt:
+Run the same `docker run` command. The `-it` option connects your keyboard to the container, which the debugger needs. The program stops at the `breakpoint()` line and shows a prompt:
 
 [source,text]
 ----
 > /src/count_word/count_word.py(121)file_process()
--> text: str = inputFile.read_text(encoding="utf-8", errors="replace")
+-> breakpoint()
 (Pdb) p inputFile.name
 'hello.txt'
 (Pdb) c
