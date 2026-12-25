@@ -52,7 +52,13 @@ PLUGIN_README: str = "README.plugin.md"
 README: str = "README.md"
 BANNER: str = "data/banner.txt"
 BANNER_WIDTH: int = 44
-TEMPLATE_ONLY: tuple[str, ...] = ("docs", ".github/workflows/template.yml", "bootstrap.py")
+# The last entry is what an editable install of the template leaves behind.
+TEMPLATE_ONLY: tuple[str, ...] = (
+    "docs",
+    ".github/workflows/template.yml",
+    "bootstrap.py",
+    "plname.egg-info",
+)
 SKIPPED_DIRECTORIES: frozenset[str] = frozenset(
     {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "build", "dist"}
 )
