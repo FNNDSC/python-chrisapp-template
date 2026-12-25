@@ -503,6 +503,7 @@ def main(argv: list[str] | None = None) -> int:
     print("  uv sync --extra dev && . .venv/bin/activate")
     print("  ruff check --fix . && ruff format .   # re-sort and re-wrap for the new names")
     print(f"  pytest && {identity.packageName} --help")
+    print(f"Then make it yours: edit {identity.packageName}/{identity.packageName}.py")
     print('  git add -A && git commit -m "Bootstrap from python-chrisapp-template"')
     return EXIT_OK
 

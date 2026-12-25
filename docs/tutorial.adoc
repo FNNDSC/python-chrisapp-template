@@ -1,0 +1,236 @@
+= Tutorial: your first plugin
+
+Half an hour, most of it reading. You will make `pl-linecount`, a plugin that counts the lines of each text file that contain a word (yes, `grep -c`), and take it as far as you care to: running on your machine, then in a container, then released to _ChRIS_.
+
+It is small on purpose. The steps are the same for a plugin that segments a brain.
+
+You need git and xref:how-to.adoc#install-uv[uv]. Docker comes in at step 6, and you can stop before then.
+
+The code on this page was run before it was written down.
+
+== 1. Make the repository
+
+On GitHub, open https://github.com/FNNDSC/python-chrisapp-template, click *Use this template*, and call the new repository `pl-linecount`. Then:
+
+[source,shell]
+----
+git clone https://github.com/YOU/pl-linecount.git
+cd pl-linecount
+----
+
+== 2. Name it, install it, run it
+
+[source,shell]
+----
+uv run --no-project bootstrap.py --title "Count matching lines" \
+    --description "A ChRIS plugin that counts the lines of each text file that contain a word"
+uv sync --extra dev
+source .venv/bin/activate
+ruff check --fix . && ruff format .
+----
+
+`bootstrap.py` swaps the placeholder names for yours -- the package and the command become `linecount` -- and then deletes itself. `uv sync` makes an environment in `.venv/` and installs the plugin into it. The `ruff` line tidies up after the renaming, once.
+
+Now run it. It already works; it counts words.
+
+[source,shell]
+----
+mkdir incoming
+printf 'hello ChRIS\nnothing here\nChRIS again, ChRIS\n' > incoming/notes.txt
+linecount --word ChRIS incoming/ outgoing/
+cat outgoing/notes.count.txt
+----
+
+That prints `3`: the word occurs three times. (The line of JSON it also prints is a record of the run -- how long, which host, did it work. Ignore it for now.)
+
+== 3. Change the analysis
+
+Open `linecount/linecount.py`. It says START HERE at the top, and the function to change is marked. It is `file_process`: given one input file and the path of one output file, do the work.
+
+Replace the line that computes `count`:
+
+[source,python]
+----
+    count: int = occurrences_count(text, options.word, options.ignoreCase)
+----
+
+with a loop over the lines:
+
+[source,python]
+----
+    count: int = 0
+    for line in text.splitlines():
+        found: bool = occurrences_count(line, options.word, options.ignoreCase) > 0
+        if found:
+            count += 1
+----
+
+Save, and run the same command again:
+
+[source,shell]
+----
+linecount --word ChRIS incoming/ outgoing/
+cat outgoing/notes.count.txt
+----
+
+`2`. Two lines contain the word.
+
+That is the whole loop of developing a plugin: edit, run, look. Nothing was reinstalled and nothing was rebuilt. The function below `file_process`, `run_execute`, is what calls it for every file in the input tree, and you did not have to touch it.
+
+== 4. Add a flag
+
+`grep` has `-v`, to count the lines that do _not_ match. Let us have that. A flag is two things: a setting the work can read, and a way to set it from the command line.
+
+The setting goes in the options record, in the same file, `linecount/linecount.py`. Add the last line:
+
+[source,python]
+----
+    word: str = DEFAULT_WORD
+    pattern: str = DEFAULT_PATTERN
+    ignoreCase: bool = False
+    invert: bool = False
+----
+
+and use it in `file_process`, by changing `if found:` to
+
+[source,python]
+----
+        if found != options.invert:
+----
+
+The command line is in `linecount/__main__.py`. Add the flag beside the others:
+
+[source,python]
+----
+parser.add_argument(
+    "-v", "--invert", action="store_true", help="count the lines that do not contain the word"
+)
+----
+
+and, a little further down in `main`, pass it along:
+
+[source,python]
+----
+    countOptions: CountOptions = CountOptions(
+        word=options.word,
+        pattern=options.pattern,
+        ignoreCase=options.ignoreCase,
+        invert=options.invert,
+    )
+----
+
+Try it:
+
+[source,shell]
+----
+linecount --invert incoming/ outgoing/
+cat outgoing/notes.count.txt
+----
+
+`1`. And `linecount --help` now lists the flag. When the plugin is in _ChRIS_, that same flag is a checkbox on a form, with your help text as its label -- which is why a flag has to be simple (a string, a number, or an on/off switch, with a default). xref:concepts.adoc[Concepts] says more.
+
+== 5. Make the tests agree
+
+[source,shell]
+----
+pytest
+----
+
+Four fail, and they should: they still expect words to be counted. They are telling you what you changed.
+
+One is the example inside `file_process`'s own docstring, which is run as a test. `"ChRIS and ChRIS"` is one line, so both `2`s there become `1`.
+
+The rest are in `tests/test_linecount.py`:
+
+* in `test_run_execute_mirrorsTheTree`, `plain.count.txt` now holds `"1\n"`, and `summary.total` is `1`;
+* in `test_main_succeeds`, the total is `"2  total, in 2 file(s)"`;
+* in `test_parser_isWhatChrisAccepts`, add `"invert"` to the set of flag names.
+
+Then add a test for the new flag:
+
+[source,python]
+----
+def test_run_execute_invertCountsTheOtherLines(tree: tuple[Path, Path]) -> None:
+    """With invert, a line is counted when the word is absent."""
+    inputDir, outputDir = tree
+    options: CountOptions = CountOptions(word="ChRIS", invert=True)
+    summary: RunSummary = run_execute(options, inputDir, outputDir)
+    assert (outputDir / "plain.count.txt").read_text() == "0\n"
+    assert (outputDir / "sub" / "deep.count.txt").read_text() == "1\n"
+    assert summary.total == 1
+----
+
+`pytest` again: 18 passed. Commit.
+
+[source,shell]
+----
+ruff check --fix . && ruff format .
+git add -A && git commit -m "Count matching lines"
+----
+
+You can stop here and have a working program. Everything below is about delivering it.
+
+== 6. Put it in a container
+
+Edit the plugin's `README.md` first -- it still describes word counting. Then:
+
+[source,shell]
+----
+docker build -t localhost/you/pl-linecount .
+----
+
+Run the tests once more, this time inside the image:
+
+[source,shell]
+----
+docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/you/pl-linecount \
+    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs linecount --doctest-modules"
+----
+
+This is the test that matters most. Until now `import linecount` found the directory in your checkout. In the container only `tests/` is mounted, so it can find only what was installed into the image. A file that exists on your machine and never made it into the image passes everywhere else and fails here. CI runs this same command, and will not publish an image that fails it.
+
+Then run the plugin the way _ChRIS_ will, as an ordinary user with the input read-only:
+
+[source,shell]
+----
+rm -rf outgoing && mkdir outgoing
+docker run --rm -u "$(id -u):$(id -g)" \
+    -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
+    localhost/you/pl-linecount linecount /incoming /outgoing
+----
+
+== 7. Push, and let CI do all of that again
+
+[source,shell]
+----
+git push
+----
+
+Under the repository's *Actions* tab, the `ci` workflow tests on four versions of Python, builds the image, tests inside it, and on `main` pushes it to `ghcr.io/you/pl-linecount:latest`. It needs no setup: a step that wants a secret you have not added is skipped.
+
+== 8. Release
+
+The version is written in one place, `linecount/__init__.py`. It says `1.0.0`, which is right for a first release, so tag it:
+
+[source,shell]
+----
+git tag -a v1.0.0 -m "pl-linecount 1.0.0"
+git push origin v1.0.0
+----
+
+The tag must be `v` plus exactly that version; CI checks, and stops if they differ. For a tag it also pushes the image as `:1.0.0` and, if the repository has the _ChRIS_ secrets, registers the plugin with https://cube.chrisproject.org. xref:how-to.adoc#release[Release] lists the secrets.
+
+Anyone can now run it with nothing installed:
+
+[source,shell]
+----
+apptainer exec docker://ghcr.io/you/pl-linecount:1.0.0 linecount incoming/ outgoing/
+----
+
+and once it is registered, a _ChRIS_ user can add *Count matching lines* to a feed, with `--word` and `--invert` as fields of a form.
+
+== Where next
+
+* A library, a data file, a program that is not Python, a GPU: each is a short recipe in xref:how-to.adoc[How to].
+* An error message you do not recognise: xref:troubleshooting.adoc[Troubleshooting].
+* A complete _ChRIS_ on your own machine to try the plugin in: https://github.com/FNNDSC/miniChRIS-docker[miniChRIS].

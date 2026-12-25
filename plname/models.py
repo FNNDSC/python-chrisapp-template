@@ -1,16 +1,16 @@
-"""The records plname takes and returns.
+"""The records plname returns.
 
 Every value that crosses a function boundary and is more than a number or a
 string is one of these, so a caller reads field names instead of remembering
-what a tuple position or a dictionary key means.
+what a tuple position or a dictionary key means. The options record is not
+here: it lives in ``plname.py``, beside the function that reads it.
 
 Key components:
-    - CountOptions: what one run is told to do.
     - FileCount: what happened to one input file.
     - RunSummary: what happened in the whole run.
 
 Typical usage:
-    options = CountOptions(word="ChRIS", pattern="**/*.txt")
+    summary = RunSummary([FileCount(inputFile, outputFile, 2)])
 
 Dependencies:
     Standard library only.
@@ -20,28 +20,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-
-DEFAULT_WORD: str = "ChRIS"
-DEFAULT_PATTERN: str = "**/*.txt"
-
-
-@dataclass(frozen=True)
-class CountOptions:
-    """What one run of the plugin is told to do.
-
-    Attributes:
-        word: The word to count. Must not be empty.
-        pattern: Glob, relative to the input directory, selecting the files to read.
-        ignoreCase: Count ``chris`` and ``ChRIS`` as the same word.
-
-    Example:
-        >>> CountOptions(word="brain").pattern
-        '**/*.txt'
-    """
-
-    word: str = DEFAULT_WORD
-    pattern: str = DEFAULT_PATTERN
-    ignoreCase: bool = False
 
 
 @dataclass(frozen=True)

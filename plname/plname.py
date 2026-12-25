@@ -1,14 +1,16 @@
-"""What the plugin does: count a word in every selected file of the input tree.
+"""What the plugin does. START HERE: this is the file to edit.
 
-This module is the plugin's body. It takes plain records and paths and returns a
-record, and knows nothing about argparse or ``@chris_plugin``, so a test or
-another program can call it directly. ``__main__`` is the thin layer that turns
-a command line into a call to ``run_execute``.
+The work is two functions. ``file_process`` does the job for one input file,
+and is the one to rewrite first. ``run_execute`` calls it for every file the
+pattern selects, and can usually stay as it is. ``CountOptions`` holds the
+settings they are given; a new flag is a new field there, and a new line in
+``__main__.py``.
 
-Replace this module's contents with your own work and keep the shape: one
-function that does the job for one input file, one that walks the tree.
+Nothing here knows about argparse or ``@chris_plugin``, so a test or another
+program can call these functions directly.
 
 Key components:
+    - CountOptions: the settings of one run.
     - OUTPUT_SUFFIX: what replaces an input file's extension in the output tree.
     - file_process: count the word in one file and write the count.
     - run_execute: do that for every selected file.
@@ -23,14 +25,42 @@ Dependencies:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from chris_plugin import PathMapper
 
 from plname.counting import occurrences_count
-from plname.models import CountOptions, FileCount, RunSummary
+from plname.models import FileCount, RunSummary
 
+DEFAULT_WORD: str = "ChRIS"
+DEFAULT_PATTERN: str = "**/*.txt"
 OUTPUT_SUFFIX: str = ".count.txt"
+
+
+@dataclass(frozen=True)
+class CountOptions:
+    """The settings of one run. A new flag is a new field here.
+
+    Attributes:
+        word: The word to count. Must not be empty.
+        pattern: Glob, relative to the input directory, selecting the files to read.
+        ignoreCase: Count ``chris`` and ``ChRIS`` as the same word.
+
+    Example:
+        >>> CountOptions(word="brain").pattern
+        '**/*.txt'
+    """
+
+    word: str = DEFAULT_WORD
+    pattern: str = DEFAULT_PATTERN
+    ignoreCase: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Your analysis goes here. Replace the body of file_process with your own work:
+# read inputFile, do something, write outputFile.
+# ---------------------------------------------------------------------------
 
 
 def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> FileCount:
@@ -57,6 +87,11 @@ def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> Fi
     count: int = occurrences_count(text, options.word, options.ignoreCase)
     outputFile.write_text(f"{count}\n", encoding="utf-8")
     return FileCount(inputFile=inputFile, outputFile=outputFile, count=count)
+
+
+# ---------------------------------------------------------------------------
+# From here down is the walk over the input tree. It rarely needs changing.
+# ---------------------------------------------------------------------------
 
 
 def run_execute(options: CountOptions, inputDir: Path, outputDir: Path) -> RunSummary:

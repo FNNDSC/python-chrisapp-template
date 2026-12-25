@@ -16,7 +16,7 @@ license = { text = "MIT" }
 authors = [{ email = "dev@babyMRI.org" }]
 requires-python = ">=3.11"
 # What the plugin imports, and nothing else. This list is what the image installs.
-dependencies = ["chris_plugin>=0.4.0"]
+dependencies = ["chris_plugin>=0.4.0", "pflog>=2.0.0"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering",

@@ -54,7 +54,14 @@ In _ChRIS_, add the plugin to a feed after any plugin whose output holds text fi
 
 ```shell
 uv sync --extra dev && source .venv/bin/activate
-ruff check . && ruff format --check . && python style_check.py plname tests && pytest
+plname --help
+```
+
+The work is in `plname/plname.py`. Edit it and run the command again; nothing needs reinstalling or rebuilding.
+
+```shell
+pytest                                   # the tests
+ruff check --fix . && ruff format .      # tidy up
 ```
 
 Test exactly as CI does, inside the image, where only the installed package can be imported:

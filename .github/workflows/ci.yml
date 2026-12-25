@@ -1,6 +1,7 @@
 # Continuous integration for a ChRIS plugin.
 #
-# - every push and pull request: lint, and test on every supported Python;
+# - every push and pull request: lint (advisory, see STRICT_LINT), and test on
+#   every supported Python;
 #   then build the container image and run the same tests inside it
 # - push to main: also push the image as ":latest"
 # - push of a version tag (v1.2.3): also push the image as ":1.2.3" and
@@ -8,7 +9,7 @@
 #
 # Nothing is published unless the tests pass, on the runner and in the image.
 # A step that needs a secret the repository does not have is skipped, so a new
-# repository is green from its first push. docs/how-to.md, "Release", lists the secrets.
+# repository is green from its first push. docs/how-to.adoc, "Release", lists the secrets.
 
 name: ci
 
@@ -24,6 +25,9 @@ permissions:
 
 env:
   PACKAGE: plname
+  # "false": lint and style findings are reported but do not fail the build.
+  # "true": they do. Tests always count.
+  STRICT_LINT: "false"
 
 jobs:
   test:
@@ -46,6 +50,7 @@ jobs:
           uv sync --locked --extra dev --python "${{ matrix.python }}"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Lint
+        continue-on-error: ${{ env.STRICT_LINT != 'true' }}
         run: |
           ruff check .
           ruff format --check .

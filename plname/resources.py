@@ -1,7 +1,8 @@
 """Read the data files that ship inside the package.
 
-A file that is not Python (a banner, an atlas, a lookup table, model weights)
-is installed only if ``pyproject.toml`` names it under
+An example of shipping a data file. Delete it, and ``data/``, if your plugin
+ships none. A file that is not Python (a banner, an atlas, a lookup table,
+model weights) is installed only if ``pyproject.toml`` names it under
 ``[tool.setuptools.package-data]``, and is found at run time only through
 ``importlib.resources``. A path built from ``__file__`` or the working
 directory works in a checkout and breaks in the image.

@@ -1,108 +1,65 @@
 # python-chrisapp-template
 
-A starting point for a Python command-line app that is also a [_ChRIS_](https://chrisproject.org) plugin.
+## What this is
 
-What you get is an ordinary Python project: a package with a console command, `pyproject.toml`, a lock file, tests, lint, a style check and CI, all managed with [uv](https://docs.astral.sh/uv/). You write it, run it and debug it on the metal. No container and no _ChRIS_ are involved until you want to ship, and then CI builds the image for you.
+[_ChRIS_](https://chrisproject.org) is a system for running chains, or pipelines, of analysis over data. Critically, _ChRIS_ is merely the scaffolding: the environment in which those pipelines run.
 
-The _ChRIS_ part is one rule about the command line. A plugin reads files from one directory and writes files to another:
+It is common to hear, for example, of _ChRIS_ analyzing images to classify a tumor. Understandably so: from an end user's perspective it is quite possible to upload a medical image and have _ChRIS_ return a tumor report. But it is not _ChRIS_ that analyzes the data. The analysis is done by _ChRIS_ programs, historically called _plugins_ since they _plug into_ _ChRIS_.
+
+And therein lies the expansive power of the ecosystem.
+
+> [!IMPORTANT]
+> The analysis parts of _ChRIS_ are exactly the Python programs you already know how to write (with a very light sprinkling of imports). You don't need to learn a new API or change how you think -- provided the way you think is essentially command-line driven: Python programs that accept flags and arguments.
+
+A plugin is a command-line program that reads files from one directory and writes files to another:
 
 ```shell
 commandname [--flags] inputdir/ outputdir/
 ```
 
-[docs/concepts.md](docs/concepts.md) covers what _ChRIS_ does with such a program.
+_ChRIS_ grew up in medical imaging, but nothing in the platform cares what a plugin computes. Code from any domain can be a plugin, as long as it keeps to that contract.
 
-## Install uv
+This repository is the template for writing one in Python: a complete, working plugin with placeholder names, ready to be renamed and filled with your own code.
 
-uv makes the environment, installs the dependencies at locked versions, and fetches Python itself if your machine has none that fits (3.11 or later).
+## Why it exists
 
-Linux and macOS:
+New developers to _ChRIS_ need a powerful and simple way to create plugins -- one that is hardly more complex than opening a text editor, typing Python code, and executing it.
 
-```shell
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+This repository is that: an SDK, if you will, that serves two purposes. It creates a new containerized _ChRIS_ plugin, _and_, critically, it still allows for plain non-_ChRIS_ Python app development and debugging. You do not need a container, or _ChRIS_, to write a plugin and run it. You edit the code and run it, _on the metal_.
 
-macOS with Homebrew: `brew install uv`.
+For that second purpose, the development kit gets a new developer up and running with a Python project set up the way one is today: a package with a `pyproject.toml`, a locked environment managed by [uv](https://docs.astral.sh/uv/), an installable command, tests, linting, and CI. None of it needs to be understood to get started.
 
-Windows, in PowerShell:
+One point of scope. This kit is for developing on your own machine, outside of _ChRIS_ itself. It is also possible to develop within a _ChRIS_ system -- create code, execute and debug it, then containerize it -- needing nothing more than a web browser or a shell connection to that system. That is a different route, and not what this repository covers.
 
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+## How to use it
 
-or `winget install --id=astral-sh.uv -e`.
+You need git and [uv](docs/how-to.adoc#install-uv) -- nothing else, not even Python (uv fetches it).
 
-Other ways are in [uv's installation guide](https://docs.astral.sh/uv/getting-started/installation/). On Windows the app itself is developed the same way, but this template is tested on Linux only, and building the image needs Docker Desktop or WSL.
-
-## Quickstart
-
-1. On GitHub, open <https://github.com/FNNDSC/python-chrisapp-template>, click **Use this template**, and name the new repository `pl-` plus your plugin's name, say `pl-brain-volume`.
+1. On GitHub, click **Use this template** and name the new repository `pl-` plus your plugin's name, say `pl-brain-volume`.
 2. Clone it, name it, install it:
 
     ```shell
     git clone https://github.com/YOU/pl-brain-volume.git && cd pl-brain-volume
-    python3 bootstrap.py --title "Brain volume" --description "A ChRIS plugin that measures brain volume"
-    uv sync --extra dev
-    source .venv/bin/activate          # Windows: .venv\Scripts\activate
+    uv run --no-project bootstrap.py --title "Brain volume" --description "A ChRIS plugin that measures brain volume"
+    uv sync --extra dev && source .venv/bin/activate
     ruff check --fix . && ruff format .
     ```
 
-3. Test it and run it:
+3. Run it:
 
     ```shell
-    pytest
     mkdir incoming && echo "hello ChRIS, I am a ChRIS plugin" > incoming/hello.txt
     brain_volume --word ChRIS incoming/ outgoing/
     cat outgoing/hello.count.txt
     ```
 
-That prints `2`. The app is called `brain_volume` and, for now, counts words. Its logic is in `brain_volume/brain_volume.py`; replace it with yours. [docs/tutorial.md](docs/tutorial.md) does exactly that with a small real plugin, then builds the image and releases it.
+That prints `2`. You have a plugin called `brain_volume` which, for now, counts words (not much use, but it runs). Its code is in `brain_volume/brain_volume.py`. Open that in your editor, change it, run the command again -- no reinstall, no rebuild.
 
-Notes:
-
-- No Python on the machine yet? `uv run --no-project bootstrap.py …` in place of `python3 bootstrap.py …`.
-- `bootstrap.py` is optional. Skip it and everything works under the placeholder names `pl-plname` and `plname`. `--help` lists its flags; `--dry-run` shows what it would change.
-- Without uv, `python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"` also works. It ignores `uv.lock`, so you get whatever versions are newest that day.
-
-## What is in the box
-
-| Path | What it is |
-|---|---|
-| `plname/__main__.py` | The command: its flags, and the `main` that _ChRIS_ runs. |
-| `plname/plname.py` | The work, as plain functions you can test. Start here. |
-| `plname/models.py` | The records those functions take and return. |
-| `plname/counting/` | A subpackage, as an example of code in its own directory. |
-| `plname/data/`, `plname/resources.py` | A data file shipped inside the package, and how to read it. |
-| `tests/` | Tests of the logic, the command, and the description _ChRIS_ registers. |
-| `pyproject.toml`, `setup.cfg` | Name, dependencies, metadata. |
-| `uv.lock` | The exact versions the tests ran against. Commit it. |
-| `Dockerfile` | The image. Installs the versions in `uv.lock`. |
-| `.github/workflows/ci.yml` | Lint and test on every push, build the image, test inside it, publish on a version tag. |
-| `ruff.toml`, `style_check.py` | Lint rules, and a checker for the naming rules a linter cannot express. |
-
-Some things worth knowing before you find them out the hard way:
-
-- An app that grows past one file needs no extra setup. Put a module or a directory with an `__init__.py` under the package and import it. See [docs/how-to.md](docs/how-to.md#add-a-module-or-a-subpackage).
-- CI runs the tests a second time inside the built image, where only the installed package can be imported. A file that sits in your checkout but never reached the image fails there, and nothing is published until it passes.
-- CI works on the first push with nothing configured. A step that needs a secret you have not added is skipped.
-- The lint and naming rules are strict and opinionated; they come from [this style guide](https://github.com/rudolphpienaar/style-guides/blob/main/python/STYLE-GUIDE.md). They are yours to change: edit `ruff.toml`, or take `style_check.py` out of `ci.yml`.
+`pytest` runs the tests whenever you care to. The container can wait until you want to release.
 
 ## Documentation
 
-- [docs/concepts.md](docs/concepts.md): what _ChRIS_ does with a plugin.
-- [docs/tutorial.md](docs/tutorial.md): one plugin, from empty repository to released.
-- [docs/how-to.md](docs/how-to.md): single tasks, such as adding a dependency, a data file, a program that is not Python, a GPU, or making a release.
-- [docs/troubleshooting.md](docs/troubleshooting.md): error messages and what to do about them.
-
-## When this is not enough
-
-The template depends on one library, [`chris_plugin`](https://github.com/FNNDSC/chris_plugin). If the job is to run an existing program (FreeSurfer, ANTs, FSL, dcm2niix) over every subject in a tree, most of that is already written in the pf\* stack: [pl-shexec](https://github.com/FNNDSC/pl-shexec), [pl-freesurfer](https://github.com/FNNDSC/pl-freesurfer) which is built on it, and the skeletons in [pfstack](https://github.com/FNNDSC/pfstack).
-
-## Working on the template itself
-
-Changes reach `main` by pull request. `ci.yml` is the plugin's own workflow and tests the template under its placeholder names. `template.yml` runs `bootstrap.py` and checks that what comes out lints, passes its tests, builds, and registers with a real _ChRIS_. `bootstrap.py` deletes `template.yml`, `docs/` and this README, and puts `README.plugin.md` in its place.
-
-```shell
-uv sync --extra dev && source .venv/bin/activate
-ruff check . && ruff format --check . && python style_check.py bootstrap.py plname tests && pytest
-```
+- [Tutorial](docs/tutorial.adoc): your first plugin, from empty repository to released. Half an hour.
+- [Concepts](docs/concepts.adoc): what _ChRIS_ does with a plugin, and what the imports are for.
+- [How to](docs/how-to.adoc): one task at a time -- install uv, add a flag, a dependency, a data file, a program that is not Python, a GPU; release.
+- [Troubleshooting](docs/troubleshooting.adoc): error messages, and what to do about them.

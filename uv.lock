@@ -21,6 +21,15 @@ wheels = [
 ]
 
 [[package]]
+name = "hostlib"
+version = "1.4.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/b6/8ab209628e8fbfc839066cd8114f59b5eb88f2d034cd442b2bc056602699/hostlib-1.4.1.tar.gz", hash = "sha256:9874da0c66a28f99dce09e0efa502b4acb4f21047703796efbf69dddcc6a085f", size = 51066, upload-time = "2026-12-19T18:27:37.506Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d4/e5/4de18db0e24745b8cf9a3eac8fb2277bf0891e5dd1396ea77d39356194c2/hostlib-1.4.1-py3-none-any.whl", hash = "sha256:12361c0487e0a17603ab3979eaf61fb5114adcc0ae037c1ecddfc4df06d1ed7c", size = 45166, upload-time = "2026-12-19T18:27:36.393Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -39,10 +48,23 @@ wheels = [
 ]
 
 [[package]]
+name = "pflog"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "hostlib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/79/dc/99f069570d00ccc96d0fd18f7589c9a032ffe5e590dbe7c4e34054b7d3dd/pflog-2.0.0.tar.gz", hash = "sha256:a366205243b88a6c01f78997a50f28149bed9fe85588ba6e8e95b6f5f2613b72", size = 22983, upload-time = "2026-10-14T13:31:34.764Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c7/ba/2ed7efdc8bb5853e59cd772fd4dafc26988f139f54a425ce339783448b04/pflog-2.0.0-py3-none-any.whl", hash = "sha256:ce73bec7f69f0b57528a1b1c567fa3477320d91a66d2cd9be34748e6cfd23d09", size = 22465, upload-time = "2026-10-14T13:31:33.526Z" },
+]
+
+[[package]]
 name = "plname"
 source = { editable = "." }
 dependencies = [
     { name = "chris-plugin" },
+    { name = "pflog" },
 ]
 
 [package.optional-dependencies]
@@ -54,6 +76,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "chris-plugin", specifier = ">=0.4.0" },
+    { name = "pflog", specifier = ">=2.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17,<0.18" },
 ]

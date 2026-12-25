@@ -1,9 +1,9 @@
 """Counting: the part of plname that knows nothing about files or ChRIS.
 
-This subpackage is here to show that a plugin may have as many directories of
-code as it needs. Nothing lists it anywhere: ``pyproject.toml`` installs every
-package under the plugin's own, so a new directory with an ``__init__.py`` is
-part of the plugin as soon as it exists.
+An example, here to show that a plugin may have as many directories of code as
+it needs. Nothing lists it anywhere: ``pyproject.toml`` installs every package
+under the plugin's own, so a new directory with an ``__init__.py`` is part of
+the plugin as soon as it exists. Delete it once your plugin does not use it.
 
 Key components:
     - occurrences_count: count a whole word in a string.

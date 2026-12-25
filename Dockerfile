@@ -1,7 +1,7 @@
 # The base image decides what programs the plugin can call. Start from the
 # image that already carries the hard-to-install part (a CUDA runtime, FreeSurfer,
 # a conda environment) and add Python to it, or start here and add packages below.
-# See docs/how-to.md, "Add a program that is not Python".
+# See docs/how-to.adoc, "Add a program that is not Python".
 FROM docker.io/python:3.14-slim
 
 LABEL org.opencontainers.image.authors="FNNDSC <dev@babyMRI.org>" \

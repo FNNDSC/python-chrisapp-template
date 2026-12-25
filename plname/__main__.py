@@ -6,6 +6,10 @@ directories exist, and calls ``main`` with the parsed options and the two paths.
 It also records the plugin's title, category and resource needs, which
 ``chris_plugin_info`` turns into the description ChRIS registers.
 
+``@timed``, beneath it, times each run and writes one line of JSON to standard
+error when the run ends: how long it took, on which host, and whether it
+worked. The order of the two decorators matters; keep it.
+
 Key components:
     - TITLE, CATEGORY, MIN_MEMORY, MIN_CPU, MIN_GPU: what ChRIS is told about the plugin.
     - parser: the plugin's flags.
@@ -16,7 +20,7 @@ Typical usage:
     python -m plname --help
 
 Dependencies:
-    chris_plugin. Exits 0 on success, 1 when no input file matched, 2 on a
+    chris_plugin, pflog. Exits 0 on success, 1 when no input file matched, 2 on a
     flag whose value cannot be used.
 """
 
@@ -30,10 +34,11 @@ from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser, Namespace
 from pathlib import Path
 
 from chris_plugin import chris_plugin
+from pflog import timed
 
 from plname import __version__
-from plname.models import DEFAULT_PATTERN, DEFAULT_WORD, CountOptions, RunSummary
-from plname.plname import run_execute
+from plname.models import RunSummary
+from plname.plname import DEFAULT_PATTERN, DEFAULT_WORD, CountOptions, run_execute
 from plname.resources import banner_read
 
 TITLE: str = "Count a word in text files"
@@ -73,6 +78,7 @@ parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__v
     min_cpu_limit=MIN_CPU,
     min_gpu_limit=MIN_GPU,
 )
+@timed(parser.prog)
 def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
     """Run the plugin: count the word in every selected file of the input tree.
 
