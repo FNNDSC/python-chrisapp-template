@@ -34,32 +34,86 @@ It is also possible to develop within a _ChRIS_ system itself, where all you nee
 
 ## How to use it
 
+The template is not empty. It contains a complete, working example plugin that counts how often a word occurs in text files. You do not write that example. The steps below make your own copy of the template, give the copy a name, and run the example. After that you replace the example's analysis with your own.
+
+This walkthrough names the copy `pl-count_word`, after what the example does. Use the name of your own plugin instead.
+
 You need git and [uv](docs/how-to.adoc#install-uv). You do not need to install Python, because uv downloads it.
 
-1. On GitHub, click **Use this template** and name the new repository. This example uses `pl-count_word`.
+### 1. Make your copy
 
-   The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `count_word`, becomes the name of the Python package and of the command.
+On GitHub, click **Use this template** and name the new repository `pl-count_word`.
 
-2. Clone the repository, set the names, and install:
+The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `count_word`, becomes the name of the Python package and of the command.
 
-    ```shell
-    git clone https://github.com/YOU/pl-count_word.git && cd pl-count_word
-    uv run --no-project bootstrap.py --title "Count a word" --description "A ChRIS plugin that counts a word in text files"
-    uv sync --extra dev && source .venv/bin/activate
-    ruff check --fix . && ruff format .
-    ```
+Clone the new repository:
 
-3. Run it:
+```shell
+git clone https://github.com/YOU/pl-count_word.git
+cd pl-count_word
+```
 
-    ```shell
-    mkdir incoming && echo "hello ChRIS, I am a ChRIS plugin" > incoming/hello.txt
-    count_word --word ChRIS incoming/ outgoing/
-    cat outgoing/hello.count.txt
-    ```
+### 2. Name it and install it
 
-This prints `count: 2`, because the word `ChRIS` occurs twice in `hello.txt`. You now have a working plugin called `count_word`. It counts how often a word occurs in each text file, which is the example analysis that comes with the template.
+```shell
+uv run --no-project bootstrap.py --title "Count a word" --description "A ChRIS plugin that counts a word in text files"
+uv sync --extra dev
+source .venv/bin/activate
+ruff check --fix . && ruff format .
+```
 
-The example has a few more flags, so that you can see how flags work before you write your own:
+What each command does:
+
+1. `bootstrap.py` renames the template. The template's files use the placeholder names `pl-plname` and `plname`. The script replaces them with `pl-count_word` and `count_word`. It reads the plugin name from the name of the directory you are in, so the directory must be called `pl-count_word`. The script deletes itself when it is done.
+2. `uv sync` creates a Python environment in `.venv/` and installs the plugin and its development tools into it.
+3. `source .venv/bin/activate` makes the command `count_word` available in this terminal.
+4. The `ruff` line reformats the code. The new names change the length of some lines and the order of some imports. You only need this once.
+
+### 3. Run the example
+
+Create an input directory with one text file, and run the plugin on it:
+
+```shell
+mkdir incoming
+echo "hello ChRIS, I am a ChRIS plugin" > incoming/hello.txt
+count_word --word ChRIS incoming/ outgoing/
+```
+
+The terminal shows this:
+
+```
+           __                             __                             __
+    ____  / /     _________  __  ______  / /_   _      ______  _________/ /
+   / __ \/ /_____/ ___/ __ \/ / / / __ \/ __/  | | /| / / __ \/ ___/ __  /
+  / /_/ / /_____/ /__/ /_/ / /_/ / / / / /_    | |/ |/ / /_/ / /  / /_/ /
+ / .___/_/      \___/\____/\__,_/_/ /_/\__/____|__/|__/\____/_/   \__,_/
+/_/                                      /_____/
+
+Count a word
+       2  hello.txt
+       2  total, in 1 file(s)
+{"duration": 0.04, "endedAt": "...", "errors": [], "host": {...}, "name": "count_word", "returncode": 0, "startedAt": "...", "status": true}
+```
+
+There are three parts:
+
+- The plugin's name, drawn in large letters, and its title. `bootstrap.py` made this banner from the name you chose.
+- One line for each input file with the number of times the word was found, and a line with the total. The word `ChRIS` occurs twice in `hello.txt`.
+- One line of JSON. This is not an error. It is a record of the run: how long it took, on which computer, and whether it succeeded. It is shortened here. [Concepts](docs/concepts.adoc#timed) explains it.
+
+The plugin also wrote one output file for the input file:
+
+```shell
+cat outgoing/hello.count.txt
+```
+
+```
+count: 2
+```
+
+### 4. Try the other flags
+
+The example has three more flags, so that you can see how flags work before you write your own:
 
 ```shell
 count_word --word ChRIS --total --percent --top 3 incoming/ outgoing/
@@ -73,11 +127,13 @@ percent: 28.57
 top: ChRIS 2, I 1, a 1
 ```
 
-`--total` adds the number of words in the file, `--percent` adds the word's share of them, and `--top 3` adds the three most frequent words.
+`--total` adds the number of words in the file, `--percent` adds the word's share of them, and `--top 3` adds the three most frequent words. `count_word --help` lists all the flags.
 
-To make the plugin your own, replace the word counting with your analysis. It is in `count_word/count_word.py`. Open that file in your editor, change it, and run the command again. You do not need to reinstall or rebuild anything.
+### 5. Make it your own
 
-Run the tests at any time with `pytest`.
+The word counting is in one file, `count_word/count_word.py`. Open that file in your editor, replace the example's analysis with yours, and run the command again. The command runs the code in your directory, so you do not need to reinstall or rebuild anything after an edit.
+
+Run the tests at any time with `pytest`. They test the word counting, so they will fail when you change the analysis, and you then change the tests to match. The [tutorial](docs/tutorial.adoc) goes through one complete change: the analysis, a new flag, and the tests.
 
 ## When you want to ship it
 

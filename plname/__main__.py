@@ -135,7 +135,9 @@ def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
 
     for record in summary.files:
         print(f"{record.count:>8}  {record.inputFile.relative_to(inputDir)}")
-    print(f"{summary.count:>8}  total, in {len(summary.files)} file(s)")
+    # Flushed, so that the record of the run, which goes to standard error
+    # after this function returns, comes last when both streams share a log.
+    print(f"{summary.count:>8}  total, in {len(summary.files)} file(s)", flush=True)
     return EXIT_OK
 
 
