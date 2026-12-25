@@ -38,8 +38,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v10
+      # --locked fails if uv.lock no longer matches pyproject.toml. Putting the
+      # environment on PATH is what "activate" does on your own machine.
       - name: Install
-        run: pip install -e ".[dev]"
+        run: |
+          uv sync --locked --extra dev --python "${{ matrix.python }}"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Lint
         run: |
           ruff check .

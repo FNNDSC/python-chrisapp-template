@@ -2,7 +2,7 @@
 
 In about an hour you will build `pl-checksum`, a plugin that writes a checksum file beside every file it is given, and take it from the template to a released image registered with _ChRIS_. It is small on purpose: the steps are the same for a plugin that segments a brain.
 
-You need git, Python 3.11 or later, a GitHub account, and Docker for parts 6 and 7. If _ChRIS_ itself is new to you, read [concepts.md](concepts.md) first; it takes ten minutes.
+You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/), a GitHub account, and Docker for parts 6 and 7. uv fetches Python 3.11 or later itself if your machine has none. If _ChRIS_ itself is new to you, read [concepts.md](concepts.md) first; it takes ten minutes.
 
 Every Python file on this page is shown whole and passes the lint and the tests the page describes.
 
@@ -29,13 +29,12 @@ It takes the plugin's name from the directory, `pl-checksum`, and derives the Py
 Now make an environment, install the plugin into it, and tidy up after the renaming:
 
 ```shell
-python -m venv .venv
+uv sync --extra dev
 source .venv/bin/activate
-pip install -e ".[dev]"
 ruff check --fix . && ruff format .
 ```
 
-`-e` installs the plugin in "editable" mode: the `checksum` command runs the code in your checkout, so an edit takes effect without reinstalling. `[dev]` adds the test and lint tools. The `ruff` line is needed once, because a new package name changes how imports sort and where long lines wrap.
+`uv sync` makes `.venv/` and installs into it the plugin and everything it depends on, at the versions `uv.lock` records. The plugin is installed in "editable" mode: the `checksum` command runs the code in your checkout, so an edit takes effect without reinstalling. `--extra dev` adds the test and lint tools. On Windows the second line is `.venv\Scripts\activate`. The `ruff` line is needed once, because a new package name changes how imports sort and where long lines wrap.
 
 Check that everything works, and commit:
 

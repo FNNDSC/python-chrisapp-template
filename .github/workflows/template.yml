@@ -51,9 +51,13 @@ jobs:
             echo "::error::placeholder left behind"
             exit 1
           fi
+      - uses: astral-sh/setup-uv@v10
+      # --locked proves that the lock file survives the renaming.
       - name: Install, lint and test the generated plugin
         run: |
-          pip install -e ".[dev]"
+          uv sync --locked --extra dev --python "${{ matrix.python }}"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          . .venv/bin/activate
           ruff check --fix . && ruff format .
           ruff check . && ruff format --check .
           python style_check.py "${{ matrix.plugin.package }}" tests

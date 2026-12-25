@@ -53,8 +53,7 @@ In _ChRIS_, add the plugin to a feed after any plugin whose output holds text fi
 ## Development
 
 ```shell
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --extra dev && source .venv/bin/activate
 ruff check . && ruff format --check . && python style_check.py plname tests && pytest
 ```
 

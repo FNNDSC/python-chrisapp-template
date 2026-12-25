@@ -32,6 +32,14 @@ Two functions decorated with `@chris_plugin` were imported into one process, or 
 
 The plugin is writing somewhere other than its output directory. In _ChRIS_ the container may run as an arbitrary non-root user and the input directory is read-only. Write to the output directory, or to a directory from `tempfile` for scratch files. Libraries that insist on a cache directory under the home directory can usually be pointed elsewhere with an environment variable set in the `Dockerfile`.
 
+### `uv run yourpackage …` fails with `'yourpackage' is not a package`
+
+The command and the package directory have the same name, and from the repository's top directory `uv run` takes the name to mean the directory and runs it as a script. Activate the environment and call the command directly (`source .venv/bin/activate`, then `yourpackage …`), or use `uv run python -m yourpackage …`.
+
+### `The lockfile at uv.lock needs to be updated, but --locked was provided`
+
+`pyproject.toml` changed and `uv.lock` did not follow. Run `uv lock` and commit the result. The same message from a much older uv than the one that wrote the file means uv itself needs updating: `uv self update`.
+
 ## Describing and registering the plugin
 
 ### `TypeError: argument should be a str or an os.PathLike object … not 'NoneType'` from `chris_plugin_info`
@@ -43,7 +51,7 @@ The plugin is writing somewhere other than its output directory. In _ChRIS_ the 
 `chris_plugin_info` finds the plugin by looking for installed packages that depend on `chris_plugin`.
 
 - None found: the plugin is not installed (`pip install .`), or `chris_plugin` is missing from `dependencies` in `pyproject.toml`.
-- Several found: the environment holds more than one plugin, for instance yours and one it is built on. Name yours: `chris_plugin_info --dock-image … yourpackage`. If the extra one is `plname`, the template was installed in this environment before `bootstrap.py` ran: `pip uninstall plname`.
+- Several found: the environment holds more than one plugin, for instance yours and one it is built on. Name yours: `chris_plugin_info --dock-image … yourpackage`. If the extra one is `plname`, the template was installed in this environment before `bootstrap.py` ran: `uv sync --extra dev` removes it, as does `pip uninstall plname`.
 
 ### `Action cannot be used with a ChRIS plugin` / `Unsupported parameter type`
 
@@ -89,4 +97,4 @@ Renaming the package changes how imports sort and how long some lines are. Run `
 
 ### A dependency is newer on PyPI than in the image
 
-The image contains whatever `pip` resolved when it was built. To pick up a new release of a dependency, raise its lower bound in `pyproject.toml` and release a new version of the plugin.
+The image contains the versions in `uv.lock`, on purpose: they are the ones the tests ran against. To pick up a new release, run `uv lock --upgrade-package thatpackage`, run the tests, commit `uv.lock`, and release a new version of the plugin. Dependabot opens such pull requests monthly.

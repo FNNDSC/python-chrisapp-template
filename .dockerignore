@@ -1,5 +1,5 @@
-# Only what `pip install .` needs goes into the build: the package, its
-# metadata and the README the metadata points at.
+# Only what installing the plugin needs goes into the build: the package, its
+# metadata, uv.lock and the README the metadata points at.
 .git/
 .github/
 .dockerignore

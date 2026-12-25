@@ -20,9 +20,18 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 # the installed package and never a copy of the checkout: a subpackage or data
 # file that pyproject.toml forgot is then missing here too, and the tests that
 # CI runs inside this image catch it before the image is published.
+#
+# Dependencies are installed at the versions uv.lock records, so the image holds
+# what was tested. uv is needed only to read the lock and is removed again.
 ARG SRCDIR=/usr/local/src/pl-plname
 COPY . ${SRCDIR}
-RUN pip install --no-cache-dir ${SRCDIR} && rm -rf ${SRCDIR}
+RUN pip install --no-cache-dir uv \
+    && cd ${SRCDIR} \
+    && uv export --no-cache --locked --no-emit-project --no-hashes -o /tmp/locked.txt \
+    && pip install --no-cache-dir -r /tmp/locked.txt \
+    && pip install --no-cache-dir --no-deps . \
+    && pip uninstall --yes uv \
+    && cd / && rm -rf ${SRCDIR} /tmp/locked.txt
 
 WORKDIR /
 # No USER line, on purpose: ChRIS chooses the user when it starts the container,

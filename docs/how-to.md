@@ -37,17 +37,21 @@ Every flag becomes a field in the form _ChRIS_ shows its users, which limits wha
 
 ## Add a Python dependency
 
-Add it to `dependencies` in `pyproject.toml`, with a lower bound, and reinstall.
+```shell
+uv add "nibabel>=5.2"
+```
+
+That adds it to `dependencies` in `pyproject.toml`, records the exact version chosen in `uv.lock`, and installs it. Commit both files.
 
 ```toml
 dependencies = ["chris_plugin>=0.4.0", "nibabel>=5.2"]
 ```
 
-```shell
-pip install -e ".[dev]"
-```
+`pyproject.toml` says what the plugin needs; `uv.lock` says which versions were tested. Your environment, CI and the image are all built from the pair, and CI fails if they disagree. There is no `requirements.txt` to keep in step. If you edit `pyproject.toml` by hand, run `uv lock` afterwards.
 
-That list is the single statement of what the plugin needs: your environment, CI and the image are all built from it. There is no `requirements.txt` to keep in step. A tool needed only for development (a test helper, a type checker) goes under `[project.optional-dependencies]` in the `dev` list and is left out of the image.
+A tool needed only for development (a test helper, a type checker) is left out of the image: `uv add --optional dev mypy`.
+
+To move every dependency to its newest allowed version: `uv lock --upgrade`, run the tests, commit `uv.lock`.
 
 ## Add a module or a subpackage
 

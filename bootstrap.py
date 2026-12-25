@@ -500,8 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Dry run: nothing was changed.")
         return EXIT_OK
     print("Done. Next:")
-    print("  python -m venv .venv && . .venv/bin/activate")
-    print('  pip install -e ".[dev]"')
+    print("  uv sync --extra dev && . .venv/bin/activate")
     print("  ruff check --fix . && ruff format .   # re-sort and re-wrap for the new names")
     print(f"  pytest && {identity.packageName} --help")
     print('  git add -A && git commit -m "Bootstrap from python-chrisapp-template"')
