@@ -23,13 +23,14 @@ This repository is the template for writing one in Python: a complete, working p
 
 ## Why it exists
 
-New developers to _ChRIS_ need a powerful and simple way to create plugins -- one that is hardly more complex than opening a text editor, typing Python code, and executing it.
+The simplest way to write and run a Python program is to open a text editor, save a script (say `myprog.py`), and run it with `python myprog.py`. This repository -- an SDK, if you will -- aspires to stay as close to that model as possible for a _ChRIS_ plugin, while handing you a full modern Python application: packaging, a lock file managed by [uv](https://docs.astral.sh/uv/), linting, tests, a container and CI.
 
-This repository is that: an SDK, if you will, that serves two purposes. It creates a new containerized _ChRIS_ plugin, _and_, critically, it still allows for plain non-_ChRIS_ Python app development and debugging. You do not need a container, or _ChRIS_, to write a plugin and run it. You edit the code and run it, _on the metal_.
+Many frameworks generate a fair number of files when they bootstrap a project. Still, only one of them really belongs to the developer, who can get started there without understanding the rest. Same here: the development kit builds the project, and your plugin lives in one file.
 
-For that second purpose, the development kit gets a new developer up and running with a Python project set up the way one is today: a package with a `pyproject.toml`, a locked environment managed by [uv](https://docs.astral.sh/uv/), an installable command, tests, linting, and CI. None of it needs to be understood to get started.
+> [!TIP]
+> Pick a name for your plugin, run the builder, edit one file, and run it. No container, no rebuild -- every edit is live.
 
-One point of scope. This kit is for developing on your own machine, outside of _ChRIS_ itself. It is also possible to develop within a _ChRIS_ system -- create code, execute and debug it, then containerize it -- needing nothing more than a web browser or a shell connection to that system. That is a different route, and not what this repository covers.
+It is also possible to develop within a _ChRIS_ system itself, where all you need is a web browser or a shell connection. That is not the scope of this repository: this is the way to build _ChRIS_ applications on your own metal.
 
 ## How to use it
 
