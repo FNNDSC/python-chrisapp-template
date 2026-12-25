@@ -516,15 +516,24 @@ sudo plugin add --json ./pl-brain_volume.json
 
 `sudo` asks for the administrator's name and password and uses them for that one command.
 
-The path after `--json` is a path on the machine where `chell` is running. `chell` reads the file there and sends it to the _ChRIS_, so you do not have to copy the descriptor into the _ChRIS_ first. This works when you run `chell` in a terminal on the machine that has the file.
+*Where the descriptor file is.* It is easy to assume that the descriptor must first be uploaded into the _ChRIS_ and is then registered from there. That is not how registration works. A _ChRIS_ registers a plugin when an administrator sends it the descriptor, and it does not read the descriptor from its own file storage. The file therefore stays on your computer, and `chell` sends it.
 
-If your `chell` session runs on another machine, for example on a server that you reach through a browser, the file has to be where that session can read it. Upload it to your _ChRIS_ storage, and then refer to it with the `cube:` prefix:
+For this reason, a plain path after `--json` is a path on the computer where `chell` is running:
 
-[source,shell]
-----
-upload ./pl-brain_volume.json ~/uploads/
-sudo plugin add --json cube:~/uploads/pl-brain_volume.json
-----
+[cols="2,3",options="header"]
+|===
+|What you type |Where `chell` reads the file
+
+|`--json ./pl-brain_volume.json`
+|On the computer where `chell` is running. This is the usual case.
+
+|`--json cube:/home/you/uploads/pl-brain_volume.json`
+|In the file storage of the _ChRIS_. Use this form when the descriptor has already been uploaded there.
+|===
+
+The second form is useful when `chell` does not run on your own computer, for example when you reach it through a browser. In that case a plain path refers to the remote computer, which does not have your file. Upload the descriptor to your _ChRIS_ storage first, and then register it with the `cube:` prefix.
+
+NOTE: `plugin sync`, described next, treats a plain path differently: there it is a path in the _ChRIS_ storage, and a path on your computer needs the prefix `host:`.
 
 `chell` can also load everything in the index into the _ChRIS_:
 
