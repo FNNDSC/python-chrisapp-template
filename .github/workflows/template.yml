@@ -46,7 +46,7 @@ jobs:
             --organization FNNDSC
           test -d "${{ matrix.plugin.package }}"
           test ! -e plname && test ! -e bootstrap.py && test ! -e docs
-          if grep -rn --exclude-dir=.git --exclude=style_check.py -e plname .; then
+          if grep -rnI --exclude-dir=.git --exclude-dir=__pycache__ --exclude=style_check.py -e plname .; then
             echo "::error::placeholder left behind"
             exit 1
           fi
