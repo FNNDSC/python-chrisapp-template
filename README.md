@@ -63,7 +63,7 @@ That prints `2`. You have a plugin called `brain_volume` which, for now, counts 
 The project already has a `Dockerfile` and a GitHub Actions workflow. You write neither, and you need neither until now.
 
 - **Container**: `docker build -t pl-brain-volume .` -- see [the tutorial](docs/tutorial.adoc). When something fails only in the container, [mount your source into it](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted) and debug there, without rebuilding.
-- **CI/CD**: every push runs the tests, builds the image, and runs the tests again inside it. A version tag publishes the image and registers the plugin with _ChRIS_. Credentials, if you want Docker Hub or _ChRIS_ registration, are one command: `python ci_setup.py` -- see [How to: release](docs/how-to.adoc#release). Getting a plugin into a _ChRIS_ of your own is [an advanced topic](docs/how-to.adoc#register-the-plugin-with-a-chris).
+- **CI/CD**: every push runs the tests, builds the image, and runs the tests again inside it. A version tag publishes the image and registers the plugin with _ChRIS_. Credentials, if you want Docker Hub or _ChRIS_ registration, are one command: `ci_setup` -- see [How to: release](docs/how-to.adoc#release). Getting a plugin into a _ChRIS_ of your own is [an advanced topic](docs/how-to.adoc#register-the-plugin-with-a-chris).
 
 ## Documentation
 

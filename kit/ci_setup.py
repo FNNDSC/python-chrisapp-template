@@ -21,12 +21,13 @@ Key components:
     - main: command-line entry point.
 
 Typical usage:
-    python ci_setup.py            # ask, then store
-    python ci_setup.py --check    # only say what is set
+    ci_setup            # ask, then store
+    ci_setup --check    # only say what is set
 
 Dependencies:
     Standard library only, and the GitHub command ``gh`` (https://cli.github.com),
     logged in with ``gh auth login``. Run from inside the plugin's repository.
+    ``uv sync --extra dev`` installs this as the command ``ci_setup``.
 """
 
 from __future__ import annotations

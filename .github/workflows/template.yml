@@ -38,8 +38,8 @@ jobs:
         # Nothing is installed yet: installing the template here would leave a
         # second plugin, "plname", in the environment of the generated one.
         run: |
-          python style_check.py bootstrap.py style_check.py ci_setup.py
-          python -m doctest bootstrap.py ci_setup.py
+          python style_check.py bootstrap.py style_check.py kit/ci_setup.py
+          python -m doctest bootstrap.py kit/ci_setup.py
       - name: Bootstrap
         run: |
           python bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \

@@ -12,6 +12,11 @@ wheels = [
 ]
 
 [[package]]
+name = "chrisapp-kit"
+version = "1.0.0"
+source = { editable = "kit" }
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -69,6 +74,7 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "chrisapp-kit" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -76,6 +82,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "chris-plugin", specifier = ">=0.4.0" },
+    { name = "chrisapp-kit", marker = "extra == 'dev'", editable = "kit" },
     { name = "pflog", specifier = ">=2.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17,<0.18" },

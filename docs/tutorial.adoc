@@ -214,7 +214,7 @@ Two more things are there for the asking: pushing the image to Docker Hub as wel
 
 [source,shell]
 ----
-python ci_setup.py
+ci_setup
 ----
 
 Press Enter at a question to skip it; a step whose credentials are missing is skipped too, and the build stays green.

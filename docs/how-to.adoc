@@ -66,8 +66,8 @@ One file is yours from the first minute: `plname/plname.py`. The rest can stay s
 |`.github/workflows/ci.yml`
 |Test on every push, build the image, test inside it, publish on a version tag.
 
-|`ci_setup.py`
-|Run once, if you want CI to publish to Docker Hub or register with _ChRIS_. See <<release>>.
+|`kit/`
+|The kit's own commands, installed by `uv sync`. `ci_setup`: run once, if you want CI to publish to Docker Hub or register with _ChRIS_. See <<release>>.
 
 |`ruff.toml`, `style_check.py`
 |Lint and naming rules. Advisory unless you say otherwise; see <<make-the-lint-rules-count>>.
@@ -367,10 +367,10 @@ What gets published depends on which secrets the repository has. With none, CI s
 
 [source,shell]
 ----
-python ci_setup.py
+ci_setup
 ----
 
-It says what is set, asks for what is not (Enter skips), and stores the answers as secrets of the repository. `python ci_setup.py --check` only reports. It needs the https://cli.github.com[GitHub command `gh`], logged in with `gh auth login`. Passwords are not shown, and go nowhere but to GitHub.
+It says what is set, asks for what is not (Enter skips), and stores the answers as secrets of the repository. `ci_setup --check` only reports. `uv sync --extra dev` installed the command; there is no file to find or `python` to type. It needs the https://cli.github.com[GitHub command `gh`], logged in with `gh auth login`. Passwords are not shown, and go nowhere but to GitHub.
 
 Repositories in the FNNDSC organization are normally given all four secrets by the organization, and need none of this. (The script reports secrets of the repository only, so it shows them as not set.)
 

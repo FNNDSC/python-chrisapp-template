@@ -30,7 +30,12 @@ Homepage = "https://github.com/FNNDSC/pl-plname"
 plname = "plname.__main__:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.17,<0.18"]
+dev = ["pytest>=8", "ruff>=0.17,<0.18", "chrisapp-kit"]
+
+# The kit's commands (ci_setup) are installed from the kit/ directory of this
+# repository, by uv, with the dev tools.
+[tool.uv.sources]
+chrisapp-kit = { path = "kit", editable = true }
 
 # Every package under plname/ is installed: a new subdirectory with an
 # __init__.py needs no entry here.
