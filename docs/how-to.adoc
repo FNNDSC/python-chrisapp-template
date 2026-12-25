@@ -516,6 +516,16 @@ sudo plugin add --json ./pl-brain_volume.json
 
 `sudo` asks for the administrator's name and password and uses them for that one command.
 
+The path after `--json` is a path on the machine where `chell` is running. `chell` reads the file there and sends it to the _ChRIS_, so you do not have to copy the descriptor into the _ChRIS_ first. This works when you run `chell` in a terminal on the machine that has the file.
+
+If your `chell` session runs on another machine, for example on a server that you reach through a browser, the file has to be where that session can read it. Upload it to your _ChRIS_ storage, and then refer to it with the `cube:` prefix:
+
+[source,shell]
+----
+upload ./pl-brain_volume.json ~/uploads/
+sudo plugin add --json cube:~/uploads/pl-brain_volume.json
+----
+
 `chell` can also load everything in the index into the _ChRIS_:
 
 [source,shell]
