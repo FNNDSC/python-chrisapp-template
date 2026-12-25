@@ -66,6 +66,9 @@ One file is yours from the first minute: `plname/plname.py`. The rest can stay s
 |`.github/workflows/ci.yml`
 |Test on every push, build the image, test inside it, publish on a version tag.
 
+|`ci_setup.py`
+|Run once, if you want CI to publish to Docker Hub or register with _ChRIS_. See <<release>>.
+
 |`ruff.toml`, `style_check.py`
 |Lint and naming rules. Advisory unless you say otherwise; see <<make-the-lint-rules-count>>.
 |===
@@ -271,21 +274,59 @@ Print the reason to standard error before returning, in one line that names the 
 
 When some inputs succeed and others fail, decide and document which it is. A reasonable rule is: 0 if at least one input was processed, with a line per failure on standard error and a summary file in the output directory.
 
-== Try a change in the container without rebuilding
+== Debug in the container with your source mounted
 
-Mount the package directory over the installed one. Find where it is installed, then mount:
+Something works on your machine and fails in the container, and you do not want to rebuild the image for every guess. Mount your checkout into the container and tell Python to look there first:
 
 [source,shell]
 ----
 docker build -t localhost/fnndsc/pl-plname .
-site=$(docker run --rm localhost/fnndsc/pl-plname python -c "import plname, os; print(os.path.dirname(plname.__file__))")
-docker run --rm -u "$(id -u):$(id -g)" \
-    -v "$PWD/plname:$site:ro" \
+docker run --rm -it -u "$(id -u):$(id -g)" \
+    -v "$PWD:/src:ro" -e PYTHONPATH=/src \
     -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
     localhost/fnndsc/pl-plname plname /incoming /outgoing
 ----
 
-This is for a quick look only. It shows your checkout, not the image, so it hides exactly the packaging mistakes the next recipe finds. Rebuild if you changed `pyproject.toml` or the `Dockerfile`.
+The two additions are on the second line. `-v "$PWD:/src:ro"` puts your checkout in the container at `/src`, and `PYTHONPATH=/src` makes Python find `plname` there before the copy that was installed into the image. Everything else is the container's: its Python, its libraries, its programs. Edit a file on your machine, run the command again, and the container runs the edit -- build once, then iterate as you do on the metal.
+
+*To stop in the debugger*, put a `breakpoint()` where you want to look, and run the same command (the `-it` is what gives the debugger a keyboard):
+
+[source,python]
+----
+def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> FileCount:
+    breakpoint()
+    text: str = inputFile.read_text(encoding="utf-8", errors="replace")
+----
+
+[source,text]
+----
+> /src/plname/plname.py(87)file_process()
+-> text: str = inputFile.read_text(encoding="utf-8", errors="replace")
+(Pdb) p inputFile.name
+'hello.txt'
+(Pdb) c
+----
+
+`n` steps to the next line, `p` prints an expression, `c` continues, `q` quits. Take the `breakpoint()` out before you commit.
+
+*To look around in the container* -- is the program there, what version, what does the input look like from inside -- ask for a shell instead of the plugin, and run things by hand:
+
+[source,shell]
+----
+docker run --rm -it -u "$(id -u):$(id -g)" \
+    -v "$PWD:/src:ro" -e PYTHONPATH=/src \
+    -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
+    localhost/fnndsc/pl-plname bash
+
+plname /incoming /outgoing
+python -c "import plname; print(plname.__file__)"    # /src/plname/__init__.py: your checkout
+----
+
+Three things to know:
+
+* Rebuild when you change `pyproject.toml`, `uv.lock` or the `Dockerfile`. A new dependency or program is in the image, not in your checkout.
+* A new flag shows up at once. A new _command_ (an entry under `[project.scripts]`) needs a rebuild.
+* This runs your checkout, not the image. It hides exactly the packaging mistakes the next recipe finds, so finish with that one.
 
 == Test inside the image
 
@@ -322,7 +363,18 @@ git push origin v1.1.0
 ----
 . Watch the workflow run through, then pull the image and run it once.
 
-What gets published depends on which secrets the repository has (*Settings → Secrets and variables → Actions*). Repositories in the FNNDSC organization are normally given all four by the organization.
+What gets published depends on which secrets the repository has. With none, CI still pushes the image to the GitHub registry: a new repository publishes from its first push with no setup. For the rest, run
+
+[source,shell]
+----
+python ci_setup.py
+----
+
+It says what is set, asks for what is not (Enter skips), and stores the answers as secrets of the repository. `python ci_setup.py --check` only reports. It needs the https://cli.github.com[GitHub command `gh`], logged in with `gh auth login`. Passwords are not shown, and go nowhere but to GitHub.
+
+Repositories in the FNNDSC organization are normally given all four secrets by the organization, and need none of this. (The script reports secrets of the repository only, so it shows them as not set.)
+
+The same thing by hand is *Settings → Secrets and variables → Actions* on GitHub, with these names:
 
 [cols=",",options="header",]
 |===
@@ -339,6 +391,8 @@ To register with a different _ChRIS_, change `chris_url` and `compute_names` in 
 docker run --rm ghcr.io/fnndsc/pl-plname:1.1.0 \
     chris_plugin_info --dock-image ghcr.io/fnndsc/pl-plname:1.1.0 > description.json
 ----
+
+The first image a repository pushes to `ghcr.io` may be private, depending on the owner's settings. If `docker pull` is refused, open the package from the repository's front page on GitHub and, under *Package settings*, change its visibility to public.
 
 A tag publishes to the world and a registered version cannot be replaced. If a release is wrong, fix it and release the next version.
 

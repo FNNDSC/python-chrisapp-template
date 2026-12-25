@@ -38,8 +38,8 @@ jobs:
         # Nothing is installed yet: installing the template here would leave a
         # second plugin, "plname", in the environment of the generated one.
         run: |
-          python style_check.py bootstrap.py style_check.py
-          python -m doctest bootstrap.py
+          python style_check.py bootstrap.py style_check.py ci_setup.py
+          python -m doctest bootstrap.py ci_setup.py
       - name: Bootstrap
         run: |
           python bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \
@@ -88,6 +88,22 @@ jobs:
           docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp -e PYTHONDONTWRITEBYTECODE=1 "$IMAGE" \
             sh -c "pip install --quiet --root-user-action=ignore pytest \
                    && pytest -p no:cacheprovider /tests --pyargs ghactions_testtemplate --doctest-modules"
+      # The recipe "Debug in the container with your source mounted" of
+      # docs/how-to.adoc: an edit in the checkout must show without a rebuild.
+      - name: Run the image with the checkout mounted over the installed package
+        run: |
+          mkdir -p /tmp/incoming /tmp/outgoing
+          echo 'a mounted checkout' > /tmp/incoming/mounted.txt
+          sed -i -e 's/^OUTPUT_SUFFIX: str = .*/OUTPUT_SUFFIX: str = ".live.txt"/' ghactions_testtemplate/ghactions_testtemplate.py
+          docker run --rm -u "$(id -u):$(id -g)" \
+            -v "$PWD:/src:ro" -e PYTHONPATH=/src \
+            -v /tmp/incoming:/incoming:ro -v /tmp/outgoing:/outgoing:rw \
+            "$IMAGE" ghactions_testtemplate /incoming /outgoing
+          test -f /tmp/outgoing/mounted.live.txt
+          docker run --rm -u "$(id -u):$(id -g)" \
+            -v /tmp/incoming:/incoming:ro -v /tmp/outgoing:/outgoing:rw \
+            "$IMAGE" ghactions_testtemplate /incoming /outgoing
+          test -f /tmp/outgoing/mounted.count.txt
       - name: Spin up ChRIS
         # Pinned to a commit of master (2026-05-12); Dependabot moves it forward.
         uses: FNNDSC/miniChRIS-docker@4d689ba7b221b55f0ed216ce8f2d3168974877c4

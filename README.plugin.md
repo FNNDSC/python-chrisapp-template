@@ -72,6 +72,6 @@ docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/fnndsc/pl-plname \
     sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs plname --doctest-modules"
 ```
 
-To release, set `__version__` in `plname/__init__.py`, merge, and push a tag `v` plus that version. CI builds the image, tests inside it, pushes it, and registers the plugin with _ChRIS_.
+To release, set `__version__` in `plname/__init__.py`, merge, and push a tag `v` plus that version. CI builds the image, tests inside it, pushes it, and registers the plugin with _ChRIS_. `python ci_setup.py` stores the credentials for Docker Hub and _ChRIS_ as secrets of the repository, once.
 
 This plugin was made from [python-chrisapp-template](https://github.com/FNNDSC/python-chrisapp-template); its [documentation](https://github.com/FNNDSC/python-chrisapp-template/tree/main/docs) covers adding dependencies, subpackages, data files and other programs, releasing, and the errors you are likely to meet.

@@ -199,6 +199,8 @@ docker run --rm -u "$(id -u):$(id -g)" \
     localhost/you/pl-linecount linecount /incoming /outgoing
 ----
 
+If it works on your machine and not in there, xref:how-to.adoc#debug-in-the-container-with-your-source-mounted[mount your source into the container] and debug it in place, without rebuilding.
+
 == 7. Push, and let CI do all of that again
 
 [source,shell]
@@ -206,7 +208,16 @@ docker run --rm -u "$(id -u):$(id -g)" \
 git push
 ----
 
-Under the repository's *Actions* tab, the `ci` workflow tests on four versions of Python, builds the image, tests inside it, and on `main` pushes it to `ghcr.io/you/pl-linecount:latest`. It needs no setup: a step that wants a secret you have not added is skipped.
+Under the repository's *Actions* tab, the `ci` workflow tests on four versions of Python, builds the image, tests inside it, and on `main` pushes it to `ghcr.io/you/pl-linecount:latest`. It needs no setup, and you wrote none of it.
+
+Two more things are there for the asking: pushing the image to Docker Hub as well, and registering releases with _ChRIS_. Both need credentials, and one command asks for them and hands them to GitHub:
+
+[source,shell]
+----
+python ci_setup.py
+----
+
+Press Enter at a question to skip it; a step whose credentials are missing is skipped too, and the build stays green.
 
 == 8. Release
 
@@ -218,7 +229,7 @@ git tag -a v1.0.0 -m "pl-linecount 1.0.0"
 git push origin v1.0.0
 ----
 
-The tag must be `v` plus exactly that version; CI checks, and stops if they differ. For a tag it also pushes the image as `:1.0.0` and, if the repository has the _ChRIS_ secrets, registers the plugin with https://cube.chrisproject.org. xref:how-to.adoc#release[Release] lists the secrets.
+The tag must be `v` plus exactly that version; CI checks, and stops if they differ. For a tag it also pushes the image as `:1.0.0` and, if the repository has the _ChRIS_ secrets, registers the plugin with https://cube.chrisproject.org. xref:how-to.adoc#release[Release] has the details.
 
 Anyone can now run it with nothing installed:
 
