@@ -92,14 +92,14 @@ The terminal shows this:
 Count a word
        2  hello.txt
        2  total, in 1 file(s)
-{"duration": 0.04, "endedAt": "...", "errors": [], "host": {...}, "name": "count_word", "returncode": 0, "startedAt": "...", "status": true}
+{"duration": 0.018231, "endedAt": "2026-12-25T18:46:30-05:00", "errors": [], "host": {"cwd": "/home/you/pl-count_word", "hostname": "your-computer", "pid": 2081507, "platform": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39", "timestamp": "2026-12-25T18:46:30-05:00", "user": "you"}, "name": "count_word", "returncode": 0, "startedAt": "2026-12-25T18:46:30-05:00", "status": true}
 ```
 
 There are three parts:
 
 - The plugin's name, drawn in large letters, and its title. `bootstrap.py` made this banner from the name you chose.
 - One line for each input file with the number of times the word was found, and a line with the total. The word `ChRIS` occurs twice in `hello.txt`.
-- One line of JSON. This is not an error. It is a record of the run: how long it took, on which computer, and whether it succeeded. It is shortened here. [Concepts](docs/concepts.adoc#timed) explains it.
+- One line of JSON. This is not an error. It is a record of the run: how long it took, on which computer, and whether it succeeded. The values on your computer will differ: the times, the process number, and your own computer name, user name and directory in place of `your-computer`, `you` and `/home/you/pl-count_word`. [Concepts](docs/concepts.adoc#timed) explains it.
 
 The plugin also wrote one output file for the input file:
 
