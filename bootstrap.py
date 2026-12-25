@@ -19,9 +19,9 @@ Key components:
     - main: command-line entry point.
 
 Typical usage:
-    python bootstrap.py --name pl-brain-volume --title "Brain volume" \
+    python bootstrap.py --name pl-brain_volume --title "Brain volume" \
         --description "A ChRIS plugin that measures brain volume"
-    python bootstrap.py --name pl-brain-volume --dry-run
+    python bootstrap.py --name pl-brain_volume --dry-run
 
 Dependencies:
     Standard library only. Python 3.11 or later. Run from a copy of the
@@ -79,7 +79,7 @@ class PluginIdentity:
     """The names and words that replace the template's placeholders.
 
     Attributes:
-        pluginName: Name of the plugin and of its repository and image, e.g. ``pl-brain-volume``.
+        pluginName: Name of the plugin and of its repository and image, e.g. ``pl-brain_volume``.
         packageName: Name of the Python package and of the command, e.g. ``brain_volume``.
         title: A few words shown as the plugin's title in ChRIS.
         description: One sentence saying what the plugin does.
@@ -106,7 +106,7 @@ def packageName_derive(pluginName: str) -> str:
     name becomes an underscore.
 
     Args:
-        pluginName: Name of the plugin, e.g. ``pl-brain-volume``.
+        pluginName: Name of the plugin, e.g. ``pl-brain_volume``.
 
     Returns:
         A lowercase name, e.g. ``brain_volume``. Not checked for validity; see
@@ -427,8 +427,8 @@ def parser_build(root: Path) -> argparse.ArgumentParser:
         The parser.
 
     Example:
-        >>> parser_build(Path("/src/pl-brain-volume")).parse_args([]).name
-        'pl-brain-volume'
+        >>> parser_build(Path("/src/pl-brain_volume")).parse_args([]).name
+        'pl-brain_volume'
     """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Turn this copy of python-chrisapp-template into your own ChRIS plugin.",

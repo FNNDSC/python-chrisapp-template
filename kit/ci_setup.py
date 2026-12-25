@@ -115,7 +115,7 @@ def repository_find() -> tuple[str, str]:
 
     Example:
         >>> repository_find()  # doctest: +SKIP
-        ('you/pl-brain-volume', '')
+        ('you/pl-brain_volume', '')
     """
     if shutil.which("gh") is None:
         return "", "the GitHub command `gh` is not installed: see https://cli.github.com"
@@ -222,7 +222,7 @@ def secrets_store(repository: str, values: dict[str, str]) -> list[str]:
         One sentence per secret that could not be stored. Empty on success.
 
     Example:
-        >>> secrets_store("you/pl-brain-volume", {})
+        >>> secrets_store("you/pl-brain_volume", {})
         []
     """
     problems: list[str] = []

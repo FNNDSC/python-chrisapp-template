@@ -1,8 +1,8 @@
 = Concepts: what ChRIS does with a plugin
 
-You can skip this page. A plugin can be written knowing one thing only -- it reads from one directory and writes to another -- and the xref:tutorial.adoc[tutorial] gets by on exactly that.
+You do not need this page to write a plugin. The xref:tutorial.adoc[tutorial] only relies on one fact: a plugin reads files from one directory and writes files to another.
 
-This page is for the moment you start wondering what goes on around your program when _ChRIS_ runs it, and why a few of the rules are rules.
+This page explains what happens around your program when _ChRIS_ runs it, and where the rules for plugins come from.
 
 == A plugin is a program with two directories
 
@@ -11,85 +11,86 @@ This page is for the moment you start wondering what goes on around your program
 commandname [--flags] inputdir/ outputdir/
 ----
 
-That is it. The program reads whatever it likes under `inputdir/` and writes whatever it likes under `outputdir/`. Settings come in as flags. Progress goes to standard output, complaints to standard error, and the exit status says whether it worked (0) or not (anything else).
+The program reads files under `inputdir/` and writes files under `outputdir/`. Its settings are command-line flags. It prints progress to standard output and errors to standard error. It exits with status 0 if it succeeded and with any other status if it failed.
 
-Two courtesies are expected: leave the input alone, and write nowhere but the output directory (scratch space like `/tmp` is fine).
+A plugin must follow two rules:
 
-Notice that nothing here mentions _ChRIS_. That is deliberate. Your program can be run by you at a shell, by a batch scheduler, or by _ChRIS_ -- and it cannot tell which. This is the whole reason you can develop a plugin without _ChRIS_ anywhere near.
+* It does not change anything in the input directory.
+* It writes only to the output directory. Temporary files in `/tmp` are fine.
+
+None of this involves _ChRIS_. The same program can be run by you in a shell, by a batch scheduler, or by _ChRIS_, and it behaves the same in each case. That is why you can develop and test a plugin without a _ChRIS_ system.
 
 == ChRIS runs plugins as a tree
 
-An analysis in _ChRIS_ is called a _feed_, and a feed is a tree of plugin runs. The first run brings data in. Every run after that takes the output directory of the run above it as its own input directory, and so on down.
+An analysis in _ChRIS_ is called a _feed_. A feed is a tree of plugin runs. The first run brings data into the feed. Each later run uses the output directory of the run above it as its input directory.
 
 ....
           pl-dircopy            (brings data in)
                │
           pl-dcm2niix           (DICOM → NIfTI)
            ┌───┴────┐
-   pl-brain-volume  pl-mri-preview
+  pl-brain_volume   pl-mri-preview
 ....
 
-Since no run ever changes its input, several plugins can hang off the same result without treading on one another, and any step can be re-run or branched from later.
+Because a run never changes its input, several plugins can use the same result at once, and any step can be run again or extended with new branches later.
 
-Your plugin is one box in that picture. It never sees the tree. It sees two directories.
+Your plugin is one node in that tree. It has no knowledge of the tree. It is given two directories.
 
-== Three kinds of plugin
-
-Really one kind, with two special cases.
+== Three types of plugin
 
 [cols="2,2,5",options="header"]
 |===
-|Type |Directories |Role
+|Type |Directories |Purpose
 
-|`ds`, data synthesis
+|`ds` (data synthesis)
 |input and output
-|Transforms data. Nearly every plugin is this, and so is the one in this repository.
+|Processes data. Almost every plugin is of this type, including the one in this repository.
 
-|`fs`, feed synthesis
+|`fs` (feed synthesis)
 |output only
-|Makes data from nothing, or fetches it from somewhere else -- and so can start a feed.
+|Creates data, or fetches it from another system. A plugin of this type can be the first run of a feed.
 
-|`ts`, topology synthesis
+|`ts` (topology synthesis)
 |input and output
 |Changes the shape of the tree, for example by joining several branches into one.
 |===
 
-You do not declare which you wrote. `chris_plugin` works it out from your `main`: three parameters `(options, inputdir, outputdir)` is a `ds` plugin, two `(options, outputdir)` is an `fs` plugin. (The exception is `ts`, which has to say so with `plugin_type="ts"`.)
+For `ds` and `fs` you do not state the type. `chris_plugin` determines it from the parameters of your `main` function: `(options, inputdir, outputdir)` is a `ds` plugin and `(options, outputdir)` is an `fs` plugin. A `ts` plugin must state its type by passing `plugin_type="ts"` to the decorator.
 
 == What happens when ChRIS runs your plugin
 
-. *A user fills in a form.* _ChRIS_ shows one field for each flag of your plugin. It knows the flags because a description of the plugin was registered when you released it: name, version, image, resource needs, and every flag with its type, default and help text. You do not write that description. A tool called `chris_plugin_info` reads it out of your code.
-. *_ChRIS_ starts your image* somewhere it is able to run containers. The input and output directories are mounted in, and your command is run with the user's flags and those two paths.
-. *Your program runs* -- quite possibly not as root, under a user ID you did not choose, and perhaps with everything but the output directory and `/tmp` read-only. Hence the courtesy above.
-. *_ChRIS_ keeps the result.* Everything in the output directory is stored, along with whatever your program printed and its exit status. A non-zero status marks the run as failed.
+. *The user fills in a form.* _ChRIS_ shows one field for each flag of your plugin. It knows the flags from the plugin's descriptor, which was registered when you released the plugin. The descriptor holds the name, the version, the image, the resources the plugin needs, and each flag with its type, default and help text. You do not write the descriptor. The tool `chris_plugin_info` generates it from your code.
+. *ChRIS starts a container from your image* on a machine that can run containers. It mounts the input and output directories into the container and runs your command with the user's flags and the two paths.
+. *Your program runs.* It may run as a user other than root, with a user ID you did not choose. The file system may be read-only everywhere except the output directory and `/tmp`. This is the reason for the two rules above.
+. *ChRIS stores the result*: every file in the output directory, everything the program printed, and its exit status. A status other than zero marks the run as failed.
 
-Which explains a few things that look like matters of taste and are not:
+Several requirements on a plugin follow directly from these steps:
 
-Flags must be simple.:: Each one becomes a form field, so each is a string, an integer, a float or an on/off switch, and each has a default. A flag that takes a list, a subcommand or a custom action cannot be drawn as a field, and the plugin will refuse to register.
-The plugin must be installed, not copied.:: _ChRIS_ runs your command by name. So the image has to hold the plugin as an installed Python package with a command, which is what the `Dockerfile` here does.
-The version is part of the identity.:: A plugin is registered as a name _and_ a version, tied to an image tag. A registered version is never replaced. A change is a new version.
-Resource needs are declared.:: `min_memory_limit`, `min_cpu_limit` and `min_gpu_limit` in the `@chris_plugin` decorator are what gets reserved for each run.
+Flags must be simple.:: Each flag becomes a form field. A flag is therefore a string, an integer, a float or an on/off switch, and it has a default. A flag that takes a list, a subcommand or a custom action cannot be shown as a field, and `chris_plugin_info` refuses to generate a descriptor for a plugin that has one.
+The plugin must be installed in the image.:: _ChRIS_ runs your command by its name. The image must therefore contain the plugin as an installed Python package that provides that command. The `Dockerfile` in this repository does this.
+A version cannot be changed after release.:: _ChRIS_ registers a plugin under its name and version, together with an image tag. A registered version is never replaced. To change a plugin, release a new version.
+Resource needs are declared in the code.:: The values `min_memory_limit`, `min_cpu_limit` and `min_gpu_limit` in the `@chris_plugin` decorator are what _ChRIS_ reserves for each run.
 
 == The imports, and what each is for
 
-This is the "very light sprinkling of imports": three names, from two small libraries. Everything else in a plugin is ordinary Python.
+A plugin written with this kit uses three names from two small libraries: `chris_plugin` and `PathMapper` from `chris_plugin`, and `timed` from `pflog`. The rest of the plugin is ordinary Python.
 
-=== `@chris_plugin`: be a plugin
+=== `@chris_plugin`
 
-The decorator on `main`, from https://github.com/FNNDSC/chris_plugin[`chris_plugin`]. It is the one import a plugin cannot do without, and it has nothing to do with your analysis. It deals with the command line so you do not have to:
+`@chris_plugin` is the decorator on `main`. It comes from the https://github.com/FNNDSC/chris_plugin[chris_plugin] library, and it is the only import that every plugin must have. It does not affect your analysis. It handles the command line:
 
-* adds the two directory arguments to your parser;
-* parses the command line, checks the input directory exists, creates the output directory;
-* calls your function with the parsed flags and two `pathlib.Path` objects;
-* remembers the title, category and resource needs you gave it, so that `chris_plugin_info` (a command installed alongside your plugin) can print the description _ChRIS_ registers.
+* It adds the input and output directory arguments to your parser.
+* It parses the command line, checks that the input directory exists, and creates the output directory.
+* It calls your function with the parsed flags and with two `pathlib.Path` objects.
+* It stores the title, category and resource needs that you passed to it. `chris_plugin_info`, a command that is installed with the library, uses them to generate the descriptor.
 
-Called with arguments -- as a test does -- it skips all the parsing and simply calls your function. So `main` stays a plain function you can call.
+When `main` is called with arguments, as a test does, the decorator skips the parsing and calls your function directly. `main` therefore remains a normal function that you can call from Python.
 
-=== `PathMapper`: one file in, one file out, over a whole tree
+=== `PathMapper`
 
-Also from `chris_plugin`, and entirely optional -- but it is the shape of most plugins, so it is worth understanding.
+`PathMapper` also comes from `chris_plugin`. It is optional, but most plugins use it, because it does the job most plugins have.
 
-The input directory is rarely a flat pile of files. It is a tree: subjects, sessions, series. The usual job is to do the _same_ thing to every file of some kind in it, and to put each result at the matching place in the output tree:
+The input directory usually contains a tree of directories: subjects, sessions, series. A typical plugin does the same operation on every file of one kind in that tree, and writes each result to the same relative location in the output directory:
 
 ....
 incoming/                      outgoing/
@@ -100,7 +101,7 @@ incoming/                      outgoing/
         └── notes.txt   →              └── notes.count.txt
 ....
 
-`PathMapper` is that bookkeeping and nothing more. You say which files (a glob) and how an output is named (a suffix, or a function); it hands back pairs, creating output subdirectories as it goes:
+`PathMapper` does this bookkeeping. You give it a glob pattern that selects the input files and a rule for naming each output file, which is either a suffix or a function. It returns pairs of input and output paths, and it creates the output subdirectories as needed:
 
 [source,python]
 ----
@@ -109,29 +110,47 @@ for inputFile, outputFile in mapper:
     file_process(inputFile, outputFile, options)
 ----
 
-That loop is the heart of the example plugin, and what is left for you to write is `file_process`: one input file, one analysis, one output file. (When the unit of work is a directory rather than a file -- a DICOM series, say -- there are `dir_mapper_shallow` and `dir_mapper_deep`.)
+The example plugin is built around this loop. The part you write is `file_process`, which takes one input file, does the analysis, and writes one output file.
 
-What it does _not_ do is worth knowing too. It is a plain loop: files are done one after another unless you add an executor, and if one file raises, the loop stops there unless you catch it. For a great many plugins that is exactly right.
+Some analyses work on a whole directory and not on a single file, for example on a DICOM series. For these, `PathMapper` has `dir_mapper_shallow` and `dir_mapper_deep`, which return pairs of directories.
 
-=== The other way to walk a tree: the pf* stack
+`PathMapper` has two limits that you should know about:
 
-For when that plain loop is no longer enough. You can skip this until it is.
+* It processes the files one after another. To process them in parallel, add an executor, as xref:how-to.adoc#process-files-in-parallel[Process files in parallel] shows.
+* If the analysis of one file raises an exception, the loop stops and the remaining files are not processed, unless your code catches the exception.
 
-The https://github.com/FNNDSC/pfstack[pf* stack] does the same job -- one task at every stop in an input tree, results mirrored into an output tree -- with more machinery. Its unit is the directory. Each directory goes through up to three stages (read, analyze, save); directories and files can be filtered by glob or regular expression and by depth; the analysis runs in threads; a directory that fails is dropped and recorded while the run carries on; and there is support for running an existing command-line program on every file, with a truthful record of each run.
+For many plugins, neither limit is a problem.
 
-It is more powerful and more to learn. A plugin built on it is still a _ChRIS_ plugin in exactly the sense above -- it wears the same `@chris_plugin` -- and it replaces only the `PathMapper` loop. Reach for it when one bad subject must not sink a run of five hundred, or when the plugin's whole job is to wrap a program such as FreeSurfer. The https://github.com/FNNDSC/pfstack[pfstack] repository is the map, and has its own plugin skeletons.
+=== The pf* stack: an alternative to `PathMapper`
 
-=== `@timed`: keep a record of the run
+The https://github.com/FNNDSC/pfstack[pf* stack] is a group of libraries that do the same job as `PathMapper`: they apply one operation throughout an input tree and write the results to a matching output tree. They offer more, and they take longer to learn. New authors should start with `PathMapper`.
 
-From https://github.com/FNNDSC/pflog[`pflog`] (which is one small piece of that stack, used here on its own). It sits beneath `@chris_plugin` on `main` and changes nothing about how your function behaves. When a run ends it writes one line of JSON to standard error: how long it took, on which host, and whether it worked.
+The differences are:
 
-You will not care, until the day you need to know which of a thousand runs was the slow one. xref:how-to.adoc#read-or-silence-the-record-of-each-run[How to] shows where to send it, or how to switch it off.
+* The unit of work is a directory, not a file.
+* Each directory passes through up to three stages: read, analyze and save.
+* Directories and files can be selected by glob pattern, by regular expression and by depth in the tree.
+* The analysis runs in several threads.
+* If one directory fails, the failure is recorded and the run continues with the others.
+* There is built-in support for running an existing command-line program on every file, with a record of each run.
 
-== Where the pieces of ChRIS are
+Consider the pf* stack in two situations: when one failing subject must not stop a run over several hundred subjects, and when the plugin's only job is to run an existing program, such as FreeSurfer, over a tree.
 
-You need none of these to write a plugin. The names come up, though.
+A plugin that uses the pf* stack is still a normal _ChRIS_ plugin. It still has the `@chris_plugin` decorator, and only the `PathMapper` loop is replaced. The https://github.com/FNNDSC/pfstack[pfstack repository] documents the libraries and has its own plugin templates.
 
-CUBE:: The _ChRIS_ backend. It holds users, feeds, files and the registry of plugins, and it is what a plugin gets registered with. The public one is at https://cube.chrisproject.org.
-A compute resource:: Somewhere CUBE can run containers. A plugin is registered for one or more of them, by name.
+=== `@timed`
+
+`@timed` comes from https://github.com/FNNDSC/pflog[pflog], one of the libraries of the pf* stack. It can be used without the others. It is placed below `@chris_plugin` on `main`, and it does not change what your function does or returns.
+
+When a run finishes, `@timed` prints one line of JSON to standard error. The line holds the duration of the run, the host it ran on, and whether it succeeded. _ChRIS_ stores it with the rest of the run's output. The record is useful later, for example to find the slow runs among a thousand.
+
+xref:how-to.adoc#change-where-the-run-record-goes[Change where the run record goes] shows how to turn the record off.
+
+== The parts of a ChRIS system
+
+You do not need any of these to write a plugin, but their names appear in the documentation.
+
+CUBE:: The _ChRIS_ backend. It stores the users, feeds, files and registered plugins. Registering a plugin means registering it with a CUBE. The public CUBE is at https://cube.chrisproject.org.
+Compute resource:: A machine or cluster on which a CUBE runs containers. A plugin is registered for one or more compute resources, by name.
 ChRIS_ui:: The web interface in which a user builds a feed.
-miniChRIS:: A complete _ChRIS_ in Docker Compose, for trying a plugin against the real thing on your own machine. This repository's own tests use it.
+miniChRIS:: A complete _ChRIS_ system that runs on one machine with Docker Compose. Use it to try a plugin in a real _ChRIS_ on your own machine. The tests of this repository use it.

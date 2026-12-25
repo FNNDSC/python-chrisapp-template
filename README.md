@@ -34,13 +34,16 @@ It is also possible to develop within a _ChRIS_ system itself, where all you nee
 
 ## How to use it
 
-You need git and [uv](docs/how-to.adoc#install-uv) -- nothing else, not even Python (uv fetches it).
+You need git and [uv](docs/how-to.adoc#install-uv). You do not need to install Python, because uv downloads it.
 
-1. On GitHub, click **Use this template** and name the new repository `pl-` plus your plugin's name, say `pl-brain-volume`.
-2. Clone it, name it, install it:
+1. On GitHub, click **Use this template** and name the new repository. This example uses `pl-brain_volume`.
+
+   The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `brain_volume`, becomes the name of the Python package and of the command.
+
+2. Clone the repository, set the names, and install:
 
     ```shell
-    git clone https://github.com/YOU/pl-brain-volume.git && cd pl-brain-volume
+    git clone https://github.com/YOU/pl-brain_volume.git && cd pl-brain_volume
     uv run --no-project bootstrap.py --title "Brain volume" --description "A ChRIS plugin that measures brain volume"
     uv sync --extra dev && source .venv/bin/activate
     ruff check --fix . && ruff format .
@@ -54,20 +57,23 @@ You need git and [uv](docs/how-to.adoc#install-uv) -- nothing else, not even Pyt
     cat outgoing/hello.count.txt
     ```
 
-That prints `2`. You have a plugin called `brain_volume` which, for now, counts words (not much use, but it runs). Its code is in `brain_volume/brain_volume.py`. Open that in your editor, change it, run the command again -- no reinstall, no rebuild.
+This prints `2`. You now have a working plugin called `brain_volume`. For now it counts words, which is the example analysis that comes with the template.
 
-`pytest` runs the tests whenever you care to.
+The analysis is in `brain_volume/brain_volume.py`. Open that file in your editor, change it, and run the command again. You do not need to reinstall or rebuild anything.
+
+Run the tests at any time with `pytest`.
 
 ## When you want to ship it
 
-The project already has a `Dockerfile` and a GitHub Actions workflow. You write neither, and you need neither until now.
+The project already contains a `Dockerfile` and a GitHub Actions workflow. You do not have to write either one, and you can ignore both until you are ready to release.
 
-- **Container**: `docker build -t pl-brain-volume .` -- see [the tutorial](docs/tutorial.adoc). When something fails only in the container, [mount your source into it](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted) and debug there, without rebuilding.
-- **CI/CD**: every push runs the tests, builds the image, and runs the tests again inside it. A version tag publishes the image and registers the plugin with _ChRIS_. Credentials, if you want Docker Hub or _ChRIS_ registration, are one command: `ci_setup` -- see [How to: release](docs/how-to.adoc#release). Getting a plugin into a _ChRIS_ of your own is [an advanced topic](docs/how-to.adoc#register-the-plugin-with-a-chris).
+- **Container.** `docker build -t pl-brain_volume .` builds the image. The [tutorial](docs/tutorial.adoc) covers this step. If the plugin fails only inside the container, you can [debug it there with your source mounted](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted), without rebuilding the image after each change.
+- **CI/CD.** On every push, the workflow runs the tests, builds the image, and runs the tests again inside the image. When you push a version tag, it publishes the image and registers the plugin with _ChRIS_. Publishing to Docker Hub and registering with _ChRIS_ need credentials, and the command `ci_setup` stores them for you. See [Release](docs/how-to.adoc#release).
+- **Other ChRIS systems.** [Register the plugin with a ChRIS](docs/how-to.adoc#register-the-plugin-with-a-chris) explains how to add the plugin to a _ChRIS_ of your own or to the shared index of plugins.
 
 ## Documentation
 
-- [Tutorial](docs/tutorial.adoc): your first plugin, from empty repository to released. Half an hour.
-- [Concepts](docs/concepts.adoc): what _ChRIS_ does with a plugin, and what the imports are for.
-- [How to](docs/how-to.adoc): one task at a time -- install uv, add a flag, a dependency, a data file, a program that is not Python, a GPU; debug in the container; release; register with a _ChRIS_.
-- [Troubleshooting](docs/troubleshooting.adoc): error messages, and what to do about them.
+- [Tutorial](docs/tutorial.adoc): build a first plugin, from an empty repository to a release. About half an hour.
+- [Concepts](docs/concepts.adoc): what _ChRIS_ does with a plugin, and what each import is for.
+- [How to](docs/how-to.adoc): instructions for single tasks, such as adding a flag, a dependency, a data file or a GPU, debugging in the container, releasing, and registering with a _ChRIS_.
+- [Troubleshooting](docs/troubleshooting.adoc): error messages, with their causes and fixes.

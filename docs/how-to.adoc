@@ -3,11 +3,11 @@
 :toc-title: Recipes
 :toclevels: 1
 
-Short recipes, one thing at a time. They use the placeholder names `plname` (the package and command) and `pl-plname` (the plugin and image) -- read your own in their place.
+Each section below is one task, with the commands and the code for it. The examples use the plugin from the README, `pl-brain_volume`, whose Python package and command are both `brain_volume`. Substitute your own names.
 
 == Install uv
 
-The project is managed with https://docs.astral.sh/uv/[uv]. It makes the environment, installs dependencies at the versions `uv.lock` records, and fetches Python itself if the machine has none that fits (3.11 or later).
+https://docs.astral.sh/uv/[uv] manages the project. It creates the virtual environment, installs the dependencies at the versions recorded in `uv.lock`, and downloads Python if the machine has no suitable version (3.11 or later).
 
 Linux and macOS:
 
@@ -16,7 +16,12 @@ Linux and macOS:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ----
 
-macOS with Homebrew: `brew install uv`.
+macOS with Homebrew:
+
+[source,shell]
+----
+brew install uv
+----
 
 Windows, in PowerShell:
 
@@ -25,59 +30,77 @@ Windows, in PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ----
 
-or `winget install --id=astral-sh.uv -e`. Other ways are in https://docs.astral.sh/uv/getting-started/installation/[uv's own guide].
+On Windows you can also use `winget install --id=astral-sh.uv -e`. https://docs.astral.sh/uv/getting-started/installation/[uv's installation guide] lists the other options.
 
-NOTE: On Windows a plugin is developed the same way (activate with `.venv\Scripts\activate`), but this kit is tested on Linux only, and building the image needs Docker Desktop or WSL.
+NOTE: This kit is tested on Linux only. Development on Windows should work the same way, with `.venv\Scripts\activate` to activate the environment. Building the container image on Windows needs Docker Desktop or WSL.
 
-No uv, and no wish for it? `python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"` works too. It ignores `uv.lock`, so you get whatever versions are newest that day.
+You can work without uv. `python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"` gives a working environment. The difference is that pip ignores `uv.lock`, so you get the newest versions of the dependencies and not the versions that were tested.
+
+== Choose a name
+
+A plugin has two names.
+
+* The *plugin name* is the name of the GitHub repository, of the container image, and of the plugin in _ChRIS_. Example: `pl-brain_volume`.
+* The *package name* is what Python imports and what you type to run the plugin. Example: `brain_volume`.
+
+The `pl-` prefix stands for "plugin". It is a convention and not a requirement. Nearly every _ChRIS_ plugin follows it, because it makes plugins easy to recognize in a list of repositories or images. A plugin without the prefix works exactly the same.
+
+The simplest scheme is the one used here: the plugin name is `pl-` followed by the package name. The package name has to be a valid Python name, so it uses lowercase letters, digits and underscores, and no hyphens.
+
+`bootstrap.py` takes the plugin name from the name of the repository's directory and derives the package name from it by removing the prefix. To choose either name yourself, pass `--name` or `--package`:
+
+[source,shell]
+----
+uv run --no-project bootstrap.py --name pl-brain_volume --package brain_volume
+----
 
 == Find your way around
 
-One file is yours from the first minute: `plname/plname.py`. The rest can stay shut until you need it.
+A new plugin has a number of files. You only need to edit one of them to start: `brain_volume/brain_volume.py`. The table lists the others so that you know what they are when you need them.
 
 [cols="2,3"]
 |===
 |Path |What it is
 
-|`plname/plname.py`
-|The work. *Start here.*
+|`brain_volume/brain_volume.py`
+|The analysis. *Start here.*
 
-|`plname/__main__.py`
-|The command: its flags, and the `main` that _ChRIS_ runs.
+|`brain_volume/__main__.py`
+|The command line: the flags, and the `main` function that _ChRIS_ runs.
 
-|`plname/models.py`
-|The records the work returns.
+|`brain_volume/models.py`
+|The data classes that the analysis returns.
 
-|`plname/counting/`
-|An example subpackage. Delete it when you do not use it.
+|`brain_volume/counting/`
+|An example of a subpackage. Delete it if you do not use it.
 
-|`plname/data/`, `plname/resources.py`
-|An example data file, and how to read one. Likewise.
+|`brain_volume/data/`, `brain_volume/resources.py`
+|An example of a data file and the code that reads it. Delete them if you do not use them.
 
 |`tests/`
-|Tests of the work, the command, and the description _ChRIS_ registers.
+|The tests.
 
 |`pyproject.toml`, `setup.cfg`, `uv.lock`
-|Name, dependencies, metadata, and the exact versions tested. Commit all three.
+|The project's name, dependencies and metadata, and the exact dependency versions that were tested. All three belong in git.
 
 |`Dockerfile`
-|The image.
+|Builds the container image.
 
 |`.github/workflows/ci.yml`
-|Test on every push, build the image, test inside it, publish on a version tag.
+|The GitHub Actions workflow. It tests every push, builds the image, tests inside the image, and publishes when you push a version tag.
 
 |`kit/`
-|The kit's own commands, installed by `uv sync`. `ci_setup`: run once, if you want CI to publish to Docker Hub or register with _ChRIS_. See <<release>>.
+|Commands that come with this development kit. `uv sync` installs them. At present there is one, `ci_setup`, described under <<release>>.
 
 |`ruff.toml`, `style_check.py`
-|Lint and naming rules. Advisory unless you say otherwise; see <<make-the-lint-rules-count>>.
+|The lint and naming rules. See <<make-the-lint-rules-count>>.
 |===
-
-
 
 == Add a flag
 
-Two files. Add it to the parser in `plname/__main__.py` and pass it along in `main`; add a field for it to the options record in `plname/plname.py`, where the work reads it. The xref:tutorial.adoc#4-add-a-flag[tutorial] does exactly this.
+A new flag needs changes in two files.
+
+In `brain_volume/__main__.py`, add the flag to the parser:
 
 [source,python]
 ----
@@ -86,14 +109,16 @@ parser.add_argument(
 )
 ----
 
-Every flag becomes a field in the form _ChRIS_ shows its users, which limits what a flag can be:
+In the same file, pass its value on in `main`. Then, in `brain_volume/brain_volume.py`, add a field for it to the options class, where the analysis can read it. The xref:tutorial.adoc#4-add-a-flag[tutorial] walks through a complete example.
 
-* the action is `store` (the default), `store_true` or `store_false`;
-* the type is `str`, `int`, `float` or `bool`;
-* it has a default of that same type, and is not `required=True`;
-* its help text is the label a user reads, so write it for them.
+_ChRIS_ shows each flag to its users as a field in a web form. That limits what a flag can be:
 
-`tests/test_plname.py` has a test, `test_parser_isWhatChrisAccepts`, that fails if a flag breaks these rules. Add the new flag's name to the set it expects.
+* The action is `store` (the default), `store_true` or `store_false`.
+* The type is `str`, `int`, `float` or `bool`.
+* The flag has a default of that same type, and it is not `required=True`.
+* The help text is the label the user sees next to the field, so write it for that user.
+
+The test `test_parser_isWhatChrisAccepts` in `tests/test_brain_volume.py` fails when a flag breaks one of these rules. It also holds the list of expected flag names, so add the new flag's name there.
 
 == Add a Python dependency
 
@@ -102,39 +127,39 @@ Every flag becomes a field in the form _ChRIS_ shows its users, which limits wha
 uv add "nibabel>=5.2"
 ----
 
-That adds it to `dependencies` in `pyproject.toml`, records the exact version chosen in `uv.lock`, and installs it. Commit both files.
+This command adds the library to `dependencies` in `pyproject.toml`, records the exact version it chose in `uv.lock`, and installs it. Commit both files.
 
-[source,toml]
+`pyproject.toml` states what the plugin needs. `uv.lock` states which versions were tested. Your environment, CI and the container image are all built from these two files, and CI fails if they disagree. There is no `requirements.txt`. If you edit `pyproject.toml` by hand, run `uv lock` afterwards.
+
+Some tools are needed for development only, such as a type checker. Add them with `--optional dev` and they stay out of the image:
+
+[source,shell]
 ----
-dependencies = ["chris_plugin>=0.4.0", "nibabel>=5.2"]
+uv add --optional dev mypy
 ----
 
-`pyproject.toml` says what the plugin needs; `uv.lock` says which versions were tested. Your environment, CI and the image are all built from the pair, and CI fails if they disagree. There is no `requirements.txt` to keep in step. If you edit `pyproject.toml` by hand, run `uv lock` afterwards.
-
-A tool needed only for development (a test helper, a type checker) is left out of the image: `uv add --optional dev mypy`.
-
-To move every dependency to its newest allowed version: `uv lock --upgrade`, run the tests, commit `uv.lock`.
+To move every dependency to its newest allowed version, run `uv lock --upgrade`, run the tests, and commit `uv.lock`.
 
 == Add a module or a subpackage
 
-A module is a file beside the others:
+A module is a new file next to the existing ones:
 
 ....
-plname/
-├── plname.py
+brain_volume/
+├── brain_volume.py
 └── geometry.py        ← new
 ....
 
 [source,python]
 ----
-from plname.geometry import volume_compute
+from brain_volume.geometry import volume_compute
 ----
 
-A subpackage is a directory with an `__init__.py`:
+A subpackage is a new directory that contains an `__init__.py`:
 
 ....
-plname/
-├── plname.py
+brain_volume/
+├── brain_volume.py
 └── segmentation/      ← new
     ├── __init__.py
     ├── model.py
@@ -143,53 +168,52 @@ plname/
 
 [source,python]
 ----
-from plname.segmentation.model import mask_predict
+from brain_volume.segmentation.model import mask_predict
 ----
 
-That is all. `pyproject.toml` installs every package it finds under `plname/`, so there is no list to update. `plname/counting/` in the template is a working example to copy.
+No configuration is needed. `pyproject.toml` installs every package it finds under `brain_volume/`. The directory `brain_volume/counting/` is a working example.
 
-Two things go wrong, and both are caught by the tests that CI runs inside the image:
+There are two common mistakes. Both work on your machine and fail in the container, and the tests that CI runs inside the image catch both.
 
-* *A directory without `__init__.py`* imports correctly from your checkout and is silently left out of the installed package.
-* *Code placed outside the package directory*, for example a top-level `utils/` beside `plname/`, is not part of the package at all. Put it inside: `plname/utils/`.
+* *The directory has no `__init__.py`.* The import works from your checkout, but the directory is left out when the package is installed.
+* *The code is outside the package directory*, for example in a top-level `utils/` next to `brain_volume/`. That code is not part of the package. Move it inside, to `brain_volume/utils/`.
 
-Always import by the full name, `from plname.something import …`, not `from something import …`. The short form works only when you happen to run from inside the package directory.
+Always import by the full name, `from brain_volume.something import …`. The short form, `from something import …`, only works when Python happens to be started from inside the package directory.
 
 == Ship a data file with the plugin
 
-For anything that is not Python and that the plugin needs at run time: a lookup table, an atlas, a template, a small model.
+Use this for any file that is not Python and that the plugin needs when it runs: a lookup table, an atlas, a template, a small model.
 
-[arabic]
-. Put the file under `plname/data/` (or another directory inside the package).
-. Make sure a pattern in `pyproject.toml` matches it. `data/*` is already there; a new directory or a nested one needs its own line.
+. Put the file in `brain_volume/data/`, or in another directory inside the package.
+. Check that a pattern in `pyproject.toml` matches the file. The pattern `data/*` is already there. A new directory, or a directory inside `data/`, needs its own pattern:
 +
 [source,toml]
 ----
 [tool.setuptools.package-data]
-plname = ["data/*", "atlases/*.nii.gz"]
+brain_volume = ["data/*", "atlases/*.nii.gz"]
 ----
-. Read it through `importlib.resources`, as `plname/resources.py` does:
+. Read the file with `importlib.resources`, as `brain_volume/resources.py` does:
 +
 [source,python]
 ----
 from importlib.resources import as_file, files
 
-text = files("plname").joinpath("data", "labels.csv").read_text(encoding="utf-8")
+text = files("brain_volume").joinpath("data", "labels.csv").read_text(encoding="utf-8")
 
 # for a library that needs a real path on disk
-with as_file(files("plname").joinpath("atlases", "mni.nii.gz")) as atlasPath:
+with as_file(files("brain_volume").joinpath("atlases", "mni.nii.gz")) as atlasPath:
     image = nibabel.load(atlasPath)
 ----
 
-Do not build a path from `__file__`, the working directory, or the repository layout. Those work in a checkout and fail in the image.
+Do not build the path from `__file__`, from the working directory, or from the layout of the repository. Those paths exist in your checkout and do not exist in the image.
 
-Large files (model weights of hundreds of megabytes) do not belong in git or in the Python package. Download them in the `Dockerfile` into a fixed directory such as `/opt/pl-plname/`, and read that path from an environment variable the `Dockerfile` sets, with a flag to override it.
+Large files, such as model weights of several hundred megabytes, should not go into git or into the Python package. Download them in the `Dockerfile` to a fixed directory such as `/opt/pl-brain_volume/`. Set an environment variable in the `Dockerfile` that holds this path, read the variable in the plugin, and add a flag that overrides it.
 
 == Add a program that is not Python
 
-A plugin often wraps a program: `dcm2niix`, an FSL tool, a compiled binary of your own. The program has to be in the image.
+Many plugins run another program: `dcm2niix`, an FSL tool, a binary you compiled yourself. That program has to be installed in the image.
 
-If it is a Debian package, install it in the `Dockerfile`, where the commented block shows:
+If the program is available as a Debian package, install it in the `Dockerfile`. The file has a commented block that shows where:
 
 [source,dockerfile]
 ----
@@ -198,9 +222,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 ----
 
-If it is large or hard to install (FreeSurfer, a CUDA runtime, a conda environment), do not install it yourself. Change the `FROM` line to an image that already has it, add a step that installs Python 3.11 or later with that image's own package manager if it has none, and leave the rest of the `Dockerfile` as it is. https://github.com/FNNDSC/pl-freesurfer[pl-freesurfer] is a plugin built this way.
+If the program is large or difficult to install, such as FreeSurfer, a CUDA runtime or a conda environment, start from an image that already contains it. Change the `FROM` line to that image. If that image has no Python 3.11 or later, add a step that installs it with the image's own package manager. The rest of the `Dockerfile` stays the same. https://github.com/FNNDSC/pl-freesurfer[pl-freesurfer] is built this way.
 
-Call the program with `subprocess.run`, passing the arguments as a list, checking the return code, and writing the program's output where the user can find it:
+Run the program with `subprocess.run`. Pass the arguments as a list, check the return code, and save the program's output where the user can find it:
 
 [source,python]
 ----
@@ -215,13 +239,15 @@ if result.returncode != 0:
     return EXIT_FAILED
 ----
 
-Your unit tests will not have the program unless they run in the image, which is one more reason CI runs them there. A test that needs it can skip itself when `shutil.which("dcm2niix")` is `None`.
+The program is in the image and probably not on your machine, so a test that needs it will fail locally. Make such a test skip itself when `shutil.which("dcm2niix")` returns `None`. CI runs the tests inside the image, where the program exists.
 
-If wrapping a program over every subject of a tree is all your plugin does, look at https://github.com/FNNDSC/pl-shexec[pl-shexec] before writing it yourself.
+If the plugin does nothing more than run one program on every subject in a tree, https://github.com/FNNDSC/pl-shexec[pl-shexec] may already do what you need.
 
 == Process files in parallel
 
-`PathMapper` yields pairs of input and output paths, which is what an executor wants. For work done by an external program or a library that releases the interpreter lock, threads are enough:
+By default the plugin processes one file after another. `PathMapper` produces pairs of input and output paths, and an executor can work through those pairs in parallel.
+
+Use threads when the work is done by an external program, or by a library that releases Python's global interpreter lock:
 
 [source,python]
 ----
@@ -231,11 +257,13 @@ with ThreadPoolExecutor(max_workers=options.threads) as pool:
     records = list(pool.map(lambda pair: file_process(*pair, options), mapper))
 ----
 
-For work done in Python itself, use `ProcessPoolExecutor` with a module-level function. Either way, make the number of workers a flag, default it to 1, and remember that every worker's memory counts against the one limit the container was given.
+Use `ProcessPoolExecutor` when the work is done in Python code. In that case the function you pass must be defined at the top level of a module.
+
+Add a flag for the number of workers and give it a default of 1. All workers share the memory limit of the one container, so more workers means less memory for each.
 
 == Ask for memory, CPUs or a GPU
 
-The decorator in `plname/__main__.py` states what one run needs, and the compute resource reserves it.
+The constants near the top of `brain_volume/__main__.py` state what one run of the plugin needs. They are passed to the `@chris_plugin` decorator, and the compute resource reserves that amount for each run.
 
 [source,python]
 ----
@@ -244,11 +272,13 @@ MIN_CPU: str = "4000m"  # millicores: 4000m is four cores
 MIN_GPU: int = 1  # 0 means no GPU
 ----
 
-For a GPU plugin, also start the `Dockerfile` from an image with the right CUDA runtime for your framework, and say in the README which GPUs it was tested on. Ask for what the plugin needs to finish on typical data, not the most it could use: a run that exceeds its memory limit is killed, and a plugin that asks for more than any node has never starts.
+Ask for what the plugin needs to finish on typical data. A run that uses more memory than it asked for is killed. A plugin that asks for more than any node has is never started.
+
+A GPU plugin also needs a `Dockerfile` that starts from an image with the CUDA runtime your framework requires. State in the plugin's README which GPUs you tested on.
 
 == Write a plugin with no input directory
 
-An `fs` plugin creates or fetches data and so has only an output directory. Give `main` two parameters instead of three:
+Some plugins create data or fetch it from somewhere, and so have nothing to read. _ChRIS_ calls this type `fs`, and such a plugin has an output directory only. To write one, give `main` two parameters instead of three:
 
 [source,python]
 ----
@@ -256,40 +286,49 @@ An `fs` plugin creates or fetches data and so has only an output directory. Give
 def main(options: Namespace, outputDir: Path) -> int: ...
 ----
 
-`chris_plugin` sees the signature and registers the plugin as type `fs`. Its command line is then `plname [--flags] outputdir/`.
+`chris_plugin` reads the signature and registers the plugin as type `fs`. The command line becomes `brain_volume [--flags] outputdir/`.
 
 == Report failure
 
-Return an integer from `main`. The console command passes it to the shell as the exit status, and _ChRIS_ marks a run with a non-zero status as failed.
+Return an integer from `main`. It becomes the exit status of the command, and _ChRIS_ marks a run as failed when the status is not zero. The template uses three values:
 
-[cols=",",options="header",]
+[cols="1,6",options="header"]
 |===
 |Status |Meaning
-|0 |The run did its job.
-|1 |The run failed: nothing to process, or the work went wrong.
-|2 |The plugin was called wrongly: a flag's value cannot be used.
+|0 |The run succeeded.
+|1 |The run failed. There was nothing to process, or the analysis failed.
+|2 |The plugin was called incorrectly. The value of a flag cannot be used.
 |===
 
-Print the reason to standard error before returning, in one line that names the plugin and says what to change. Let unexpected exceptions propagate: the traceback goes to standard error, the status is non-zero, and the log _ChRIS_ keeps shows where it happened. Do not catch an exception only to print it and return 0.
+Before returning a non-zero status, print one line to standard error that names the plugin and tells the user what to change.
 
-When some inputs succeed and others fail, decide and document which it is. A reasonable rule is: 0 if at least one input was processed, with a line per failure on standard error and a summary file in the output directory.
+Do not catch an exception you did not expect. If it propagates, Python prints the traceback to standard error and exits with a non-zero status, and the log that _ChRIS_ keeps shows where the error happened. Catching the exception, printing it and returning 0 hides the failure.
+
+When some input files succeed and others fail, decide which status the run returns and write that down in the README. One reasonable rule is to return 0 if at least one file was processed, print one line per failed file to standard error, and write a summary file to the output directory.
 
 == Debug in the container with your source mounted
 
-Something works on your machine and fails in the container, and you do not want to rebuild the image for every guess. Mount your checkout into the container and tell Python to look there first:
+Use this when the plugin works on your machine and fails in the container. Normally every change to the code requires a new image. This recipe avoids that: you build the image once, and the container then runs the code from your checkout.
 
 [source,shell]
 ----
-docker build -t localhost/fnndsc/pl-plname .
+docker build -t localhost/you/pl-brain_volume .
 docker run --rm -it -u "$(id -u):$(id -g)" \
     -v "$PWD:/src:ro" -e PYTHONPATH=/src \
     -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
-    localhost/fnndsc/pl-plname plname /incoming /outgoing
+    localhost/you/pl-brain_volume brain_volume /incoming /outgoing
 ----
 
-The two additions are on the second line. `-v "$PWD:/src:ro"` puts your checkout in the container at `/src`, and `PYTHONPATH=/src` makes Python find `plname` there before the copy that was installed into the image. Everything else is the container's: its Python, its libraries, its programs. Edit a file on your machine, run the command again, and the container runs the edit -- build once, then iterate as you do on the metal.
+The second line of the `docker run` command is what makes this work:
 
-*To stop in the debugger*, put a `breakpoint()` where you want to look, and run the same command (the `-it` is what gives the debugger a keyboard):
+* `-v "$PWD:/src:ro"` mounts your checkout in the container at `/src`.
+* `-e PYTHONPATH=/src` tells Python to look in `/src` first. Python then imports `brain_volume` from your checkout and not from the copy installed in the image.
+
+Everything else still comes from the image: the Python interpreter, the libraries, and any other programs. Edit a file on your machine, run the `docker run` command again, and the container runs the edited code.
+
+=== Stop in the debugger
+
+Add a call to `breakpoint()` at the line where you want to stop:
 
 [source,python]
 ----
@@ -298,115 +337,166 @@ def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> Fi
     text: str = inputFile.read_text(encoding="utf-8", errors="replace")
 ----
 
+Run the same `docker run` command. The `-it` option connects your keyboard to the container, which the debugger needs. The program stops at the breakpoint and shows a prompt:
+
 [source,text]
 ----
-> /src/plname/plname.py(87)file_process()
+> /src/brain_volume/brain_volume.py(87)file_process()
 -> text: str = inputFile.read_text(encoding="utf-8", errors="replace")
 (Pdb) p inputFile.name
 'hello.txt'
 (Pdb) c
 ----
 
-`n` steps to the next line, `p` prints an expression, `c` continues, `q` quits. Take the `breakpoint()` out before you commit.
+The commands you need most are `n` (run the next line), `p expression` (print a value), `c` (continue running) and `q` (quit). Remove the `breakpoint()` call before you commit.
 
-*To look around in the container* -- is the program there, what version, what does the input look like from inside -- ask for a shell instead of the plugin, and run things by hand:
+=== Open a shell in the container
+
+A shell lets you check things by hand: whether a program is installed, which version it is, what the input directory looks like from inside. Replace the plugin's command at the end of the `docker run` line with `bash`:
 
 [source,shell]
 ----
 docker run --rm -it -u "$(id -u):$(id -g)" \
     -v "$PWD:/src:ro" -e PYTHONPATH=/src \
     -v "$PWD/incoming:/incoming:ro" -v "$PWD/outgoing:/outgoing:rw" \
-    localhost/fnndsc/pl-plname bash
-
-plname /incoming /outgoing
-python -c "import plname; print(plname.__file__)"    # /src/plname/__init__.py: your checkout
+    localhost/you/pl-brain_volume bash
 ----
 
-Three things to know:
-
-* Rebuild when you change `pyproject.toml`, `uv.lock` or the `Dockerfile`. A new dependency or program is in the image, not in your checkout.
-* A new flag shows up at once. A new _command_ (an entry under `[project.scripts]`) needs a rebuild.
-* This runs your checkout, not the image. It hides exactly the packaging mistakes the next recipe finds, so finish with that one.
-
-== Test inside the image
-
-This is what CI does, and the one test that tells you the image itself is right.
+Inside the container you can run the plugin and anything else in the image:
 
 [source,shell]
 ----
-docker build -t localhost/fnndsc/pl-plname .
-docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/fnndsc/pl-plname \
-    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs plname --doctest-modules"
+brain_volume /incoming /outgoing
+python -c "import brain_volume; print(brain_volume.__file__)"
 ----
 
-Only `tests/` is mounted, and the working directory is `/tmp`. `import plname` can therefore find nothing except what `pip install .` put in the image. A subpackage without `__init__.py`, a data file with no `package-data` pattern, or a dependency missing from `pyproject.toml` fails here, and CI will not publish the image until it passes.
+The second command prints `/src/brain_volume/__init__.py`, which confirms that Python is using your checkout.
+
+=== Limits of this method
+
+* Changes to `pyproject.toml`, `uv.lock` or the `Dockerfile` need a new image. A new dependency or a new program is installed in the image, and mounting the source does not add it.
+* A mounted checkout can hide a packaging mistake. A file that is missing from the installed package is still found in `/src`. When the bug is fixed, rebuild the image and run <<test-inside-the-image>>.
+
+== Test inside the image
+
+This recipe runs the tests against the plugin as it is installed in the image. CI runs the same test before it publishes anything.
+
+[source,shell]
+----
+docker build -t localhost/you/pl-brain_volume .
+docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/you/pl-brain_volume \
+    sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs brain_volume --doctest-modules"
+----
+
+Only the `tests/` directory is mounted, and the working directory is `/tmp`. The only `brain_volume` that Python can import is therefore the one that was installed into the image. This catches three mistakes that the tests on your machine cannot catch:
+
+* a subpackage that has no `__init__.py`;
+* a data file that no `package-data` pattern matches;
+* a dependency that is missing from `pyproject.toml`.
 
 == Release
 
-A release is a version number, an image with that tag, and a registration with _ChRIS_. CI does all three when you push a tag.
+To release a version, you set the version number and push a git tag. CI then builds the image, tags it with that version, publishes it, and registers the plugin with _ChRIS_.
 
-[arabic]
-. Set the version in `plname/__init__.py`:
+. Set the version in `brain_volume/__init__.py`:
 +
 [source,python]
 ----
 __version__: str = "1.1.0"
 ----
-. Commit, open a pull request, and merge it once CI is green.
-. Tag the merge and push the tag. The tag is `v` followed by exactly that version; CI stops if they differ.
+. Commit the change, open a pull request, and merge it when CI passes.
+. Tag the merged commit and push the tag. The tag must be `v` followed by the same version number. CI stops with an error if the two differ.
 +
 [source,shell]
 ----
 git switch main && git pull
-git tag -a v1.1.0 -m "pl-plname 1.1.0"
+git tag -a v1.1.0 -m "pl-brain_volume 1.1.0"
 git push origin v1.1.0
 ----
-. Watch the workflow run through, then pull the image and run it once.
+. Wait for the workflow to finish. Then pull the image and run it once to confirm that it works.
 
-What gets published depends on which secrets the repository has. With none, CI still pushes the image to the GitHub registry: a new repository publishes from its first push with no setup. For the rest, run
+WARNING: A release is public, and a version that is registered with _ChRIS_ cannot be replaced. If a release is wrong, fix the problem and release the next version.
+
+=== Where CI publishes
+
+CI always pushes the image to the GitHub container registry, `ghcr.io`. This needs no configuration.
+
+Two more steps run only if the repository has credentials for them, stored as GitHub Actions secrets:
+
+[cols="2,3",options="header"]
+|===
+|Secrets |What CI does with them
+|`DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD`
+|Also pushes the image to Docker Hub, and registers the plugin under its Docker Hub name.
+
+|`CHRISPROJECT_USERNAME`, `CHRISPROJECT_PASSWORD`
+|When you push a version tag, registers the plugin with the public _ChRIS_ at https://cube.chrisproject.org. The account must be an administrator there.
+|===
+
+If a secret is missing, CI skips that step and the workflow still passes.
+
+Repositories in the FNNDSC organization normally get all four secrets from the organization, so there is nothing to set up.
+
+=== Store the secrets
+
+The command `ci_setup` stores the secrets for you. `uv sync --extra dev` installed it.
 
 [source,shell]
 ----
 ci_setup
 ----
 
-It says what is set, asks for what is not (Enter skips), and stores the answers as secrets of the repository. `ci_setup --check` only reports. `uv sync --extra dev` installed the command; there is no file to find or `python` to type. It needs the https://cli.github.com[GitHub command `gh`], logged in with `gh auth login`. Passwords are not shown, and go nowhere but to GitHub.
+It first shows which secrets the repository already has. It then asks for each missing username and password, and stores your answers in the repository's settings on GitHub. Press Enter at a username prompt to skip that service. Passwords are not shown as you type, and they are sent only to GitHub.
 
-Repositories in the FNNDSC organization are normally given all four secrets by the organization, and need none of this. (The script reports secrets of the repository only, so it shows them as not set.)
+`ci_setup --check` shows the current state and changes nothing.
 
-The same thing by hand is *Settings → Secrets and variables → Actions* on GitHub, with these names:
+`ci_setup` uses the https://cli.github.com[GitHub command-line tool, `gh`]. Install it and run `gh auth login` once before you use `ci_setup`.
 
-[cols=",",options="header",]
-|===
-|Secrets |What CI then does
-|none |Pushes the image to `ghcr.io/<owner>/<repository>`.
-|`DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD` |Also pushes to `docker.io/<owner>/<repository>`, and uses that name when registering.
-|`CHRISPROJECT_USERNAME`, `CHRISPROJECT_PASSWORD` |On a tag, registers the plugin with https://cube.chrisproject.org. The account must be an administrator there.
-|===
+For Docker Hub, use an access token and not your account password. You create one on hub.docker.com, in your account settings, under personal access tokens.
 
-To register anywhere else, or by hand, see <<register-the-plugin-with-a-chris>>.
+You can also add the secrets by hand. On GitHub, open the repository's *Settings*, then *Secrets and variables*, then *Actions*, and use the names in the table above.
 
-The first image a repository pushes to `ghcr.io` may be private, depending on the owner's settings. If `docker pull` is refused, open the package from the repository's front page on GitHub and, under *Package settings*, change its visibility to public.
+=== If the image cannot be pulled
 
-A tag publishes to the world and a registered version cannot be replaced. If a release is wrong, fix it and release the next version.
+The first image that a repository pushes to `ghcr.io` can be private, depending on the settings of the account that owns it. If `docker pull` is refused, open the package from the repository's page on GitHub, go to *Package settings*, and change the visibility to public.
 
 == Register the plugin with a ChRIS
 
-An advanced topic: skip it until someone needs to run your plugin from a _ChRIS_ you do not get for free. A release registers with the public _ChRIS_ at https://cube.chrisproject.org, given the secrets (see <<release>>). Everything else is here.
+This is an advanced topic. Most plugin authors never need it, because <<release>> already registers the plugin with the public _ChRIS_ at https://cube.chrisproject.org.
 
-What a _ChRIS_ registers is the plugin's _descriptor_: a JSON file with its name, version, image and flags. The image prints its own:
+Read this section if you need the plugin in a different _ChRIS_, such as the one your institution runs, or if you want to add it to the shared index of plugins.
+
+=== Get the descriptor
+
+A _ChRIS_ registers a plugin from its _descriptor_. The descriptor is a JSON file that holds the plugin's name, version, image and flags. You do not write it. The image generates it:
 
 [source,shell]
 ----
-docker run --rm ghcr.io/fnndsc/pl-plname:1.1.0 \
-    chris_plugin_info --dock-image ghcr.io/fnndsc/pl-plname:1.1.0 > pl-plname.json
+docker run --rm ghcr.io/you/pl-brain_volume:1.1.0 \
+    chris_plugin_info --dock-image ghcr.io/you/pl-brain_volume:1.1.0 > pl-brain_volume.json
 ----
 
-The image named after `--dock-image` is the one _ChRIS_ will pull, so it must be published and public. Registering needs an administrator of that _ChRIS_. With the descriptor in hand there are three places it can go.
+The name after `--dock-image` is the image that _ChRIS_ will pull when it runs the plugin. That image must be published, and it must be public.
 
-*The index of plugins.* https://github.com/FNNDSC/chris-plugins[FNNDSC/chris-plugins] holds one descriptor per plugin, at its latest version, in git. No single _ChRIS_ owns the list, and any _ChRIS_ can be filled from it. To have yours in every _ChRIS_ that is, open a pull request there that adds or replaces `plugins/pl-plname.json`, and say in the commit message that the descriptor came from the plugin's own `chris_plugin_info`. The file is named for the plugin, and a flag named like a credential (`password`, `token`, `secret`, `key`) must have an empty default. That repository's README has the rules, and its checks run on the pull request.
+There are three ways to use the descriptor. The first one makes the plugin available to every _ChRIS_. The other two register it with one _ChRIS_, and for those you need to be an administrator of that _ChRIS_.
 
-*One ChRIS, with mise.* https://github.com/HARBOR-Medical-AI/mise[mise] is the _ChRIS_ shell stack; its terminal, `chell`, has the commands that register plugins. `sudo` there asks for the administrator's name and password, for that one command.
+=== Add the plugin to the index
+
+https://github.com/FNNDSC/chris-plugins[FNNDSC/chris-plugins] is the index of _ChRIS_ plugins. It is a git repository with one descriptor for each plugin, at the plugin's latest version. Any _ChRIS_ can load its plugins from this index.
+
+To add your plugin, or to update it to a new version, open a pull request on that repository:
+
+. Add the descriptor as `plugins/pl-brain_volume.json`. The file name must be the plugin's name.
+. In the commit message, state that the descriptor was produced by the plugin's own `chris_plugin_info`.
+. If the plugin has a flag whose name contains `password`, `token`, `secret` or `key`, set that flag's default to an empty string in the descriptor. The index is public.
+
+The repository's README has the complete rules, and its checks run on the pull request.
+
+=== Register with one ChRIS, using mise
+
+https://github.com/HARBOR-Medical-AI/mise[mise] is a set of command-line tools for _ChRIS_. One of them is `chell`, a shell that connects to a _ChRIS_ and has commands for registering plugins.
+
+Install `chell` and connect to the _ChRIS_:
 
 [source,shell]
 ----
@@ -414,44 +504,69 @@ npm install -g @fnndsc/chell
 chell you@https://cube.example.org/api/v1/
 ----
 
+Inside `chell`, register your plugin from its descriptor:
+
 [source,shell]
 ----
-sudo plugin add --json ./pl-plname.json    # this one plugin, from its descriptor
-plugin sync --plan                         # what the index has that this ChRIS lacks
-sudo plugin sync                           # the plan, one question, then the adds
+sudo plugin add --json ./pl-brain_volume.json
 ----
 
-`plugin sync` fills the _ChRIS_ from the index, so once your pull request is merged there, a sync brings your plugin along with everyone else's. It adds what is missing and newer versions beside older ones; it never deletes or changes a plugin already registered. https://github.com/HARBOR-Medical-AI/mise/blob/main/packages/chell/docs/plugins.adoc[mise's own page] covers `plugin add`, `sync`, `validate` and `index` in full.
+`sudo` asks for the administrator's name and password and uses them for that one command.
 
-*One ChRIS, by hand.* The administrative API takes the descriptor directly:
+`chell` can also load everything in the index into the _ChRIS_:
+
+[source,shell]
+----
+plugin sync --plan    # show what would be added, and change nothing
+sudo plugin sync      # show the same plan, ask once, then add
+----
+
+`plugin sync` compares the _ChRIS_ with the index. It adds the plugins that are missing, and it adds a newer version next to an older one. It never deletes a plugin and never changes one that is already registered. After your pull request to the index is merged, a sync on any _ChRIS_ adds your plugin there.
+
+The https://github.com/HARBOR-Medical-AI/mise/blob/main/packages/chell/docs/plugins.adoc[mise documentation for these commands] describes all their options.
+
+=== Register with one ChRIS, using curl
+
+The administrator's API of a _ChRIS_ accepts the descriptor directly:
 
 [source,shell]
 ----
 curl -u ADMIN:PASSWORD \
-    -F fname=@pl-plname.json -F compute_names=COMPUTE_RESOURCE \
+    -F fname=@pl-brain_volume.json -F compute_names=COMPUTE_RESOURCE \
     https://cube.example.org/chris-admin/api/v1/
 ----
 
-To have CI register with a _ChRIS_ other than the public one, change `chris_url` and `compute_names` in the last steps of `.github/workflows/ci.yml`, and store that _ChRIS_'s administrator in the `CHRISPROJECT` secrets.
+Replace `COMPUTE_RESOURCE` with the name of a compute resource of that _ChRIS_.
 
-To try all this without touching a real system, https://github.com/FNNDSC/miniChRIS-docker[miniChRIS] is a complete _ChRIS_ on your own machine.
+=== Make CI register with a different ChRIS
+
+By default CI registers with the public _ChRIS_. To change this, edit the step "Register the plugin with ChRIS" in `.github/workflows/ci.yml`: set `chris_url` to the address of the other _ChRIS_ and `compute_names` to one of its compute resources. Then store an administrator account of that _ChRIS_ in the `CHRISPROJECT_USERNAME` and `CHRISPROJECT_PASSWORD` secrets.
+
+=== Try it on your own machine
+
+https://github.com/FNNDSC/miniChRIS-docker[miniChRIS] runs a complete _ChRIS_ on your machine with Docker Compose. You can use it to practice registering a plugin and running it, with no effect on any real system.
 
 == Build for other architectures
 
-The workflow builds for `linux/amd64`. To add others, put `docker/setup-qemu-action` before the build steps in `ci.yml` and list the platforms in the *Push* step:
+The workflow builds the image for `linux/amd64` only. To build for more architectures, edit `.github/workflows/ci.yml`:
 
+. Add the action `docker/setup-qemu-action` before the build steps.
+. In the step named *Push*, list the platforms:
++
 [source,yaml]
 ----
 platforms: linux/amd64,linux/arm64
 ----
 
-Emulated builds are slow, and the in-image tests still run only on the runner's own architecture.
+Builds for another architecture run under emulation and are slow. The tests inside the image still run on the runner's own architecture only.
 
-== Read, or silence, the record of each run
+== Change where the run record goes
 
-Every run ends with one line of JSON on standard error: how long it took, on which host, and whether it worked. It comes from `@timed` on `main`, from the https://github.com/FNNDSC/pflog[`pflog`] library, and it is what tells you afterwards which of a thousand runs was the slow one.
+Each time the plugin runs, it prints one line of JSON to standard error when it finishes. The line records the duration of the run, the host it ran on, and whether it succeeded. Because _ChRIS_ stores the output of every run, this gives you a record you can search later, for example to find which runs were slow.
 
-To send it to a file in the output directory instead, or nowhere, give `@timed` a reporter in `plname/__main__.py`:
+The line comes from the `@timed` decorator on `main`, which is part of the https://github.com/FNNDSC/pflog[pflog] library.
+
+The record includes the host name, the user name and the working directory. To turn it off, pass `NullReporter` to `@timed` in `brain_volume/__main__.py`:
 
 [source,python]
 ----
@@ -460,25 +575,40 @@ from pflog import NullReporter, timed
 @timed(parser.prog, report=NullReporter())
 ----
 
-Keep `@timed` beneath `@chris_plugin`. The other way round, _ChRIS_ cannot see the plugin.
+pflog has other reporters, including one that writes to a file. See its documentation.
+
+Keep `@timed` below `@chris_plugin`. If the two are swapped, `chris_plugin_info` cannot find the plugin.
 
 == Make the lint rules count
 
-Lint and style findings are reported by CI but do not fail it; only tests do. The rules are strict and opinionated (they are https://github.com/rudolphpienaar/style-guides/blob/main/python/STYLE-GUIDE.md[this style guide]), and a first plugin should not go red over a function's name.
+The project comes with lint and naming rules. CI checks them and reports what it finds, but by default only failing tests make CI fail. The rules follow https://github.com/rudolphpienaar/style-guides/blob/main/python/STYLE-GUIDE.md[a strict style guide], and it would not help a new author if a first plugin failed CI because of how a function is named.
 
-When you want them enforced, set `STRICT_LINT: "true"` near the top of `.github/workflows/ci.yml`. To check locally:
+To enforce the rules, set `STRICT_LINT` to `"true"` near the top of `.github/workflows/ci.yml`.
+
+To check on your machine:
 
 [source,shell]
 ----
-ruff check . && ruff format --check . && python style_check.py plname tests
+ruff check . && ruff format --check . && python style_check.py brain_volume tests
 ----
 
-`ruff check --fix . && ruff format .` repairs most findings by itself.
+To fix most findings automatically:
+
+[source,shell]
+----
+ruff check --fix . && ruff format .
+----
 
 == Work on the template itself
 
-For maintainers of `python-chrisapp-template`, not of a plugin.
+This section is for people who maintain `python-chrisapp-template`. Plugin authors can ignore it.
 
-Changes reach `main` by pull request. `ci.yml` is the plugin's own workflow. `template.yml` runs only in this repository: it runs `bootstrap.py` and checks that what comes out lints (strictly), passes its tests, builds, and registers with a real _ChRIS_. `bootstrap.py` deletes `template.yml`, `docs/` and the template's `README.md`, and puts `README.plugin.md` in its place -- so anything a plugin author should keep must live outside `docs/`. After changing `pyproject.toml`, run `uv lock` and commit the result.
+*Placeholder names.* In the template repository, the plugin is called `pl-plname` and the package `plname`. `bootstrap.py` replaces these two names everywhere with the names of the new plugin. Keep both names distinctive, because the replacement is a text search.
 
-The test to hold any change against: few people outside the core _ChRIS_ team ever wrote a plugin, because the activation energy was too high. Starting one has to stay hardly more complex than opening a text editor, typing code, and running it.
+*What bootstrap removes.* `bootstrap.py` deletes `docs/`, `.github/workflows/template.yml`, the template's `README.md` and itself, and it renames `README.plugin.md` to `README.md`. Anything a plugin author should keep must therefore be outside `docs/`.
+
+*The two workflows.* `ci.yml` is the workflow every plugin gets. `template.yml` runs only in the template repository. It runs `bootstrap.py`, and then checks that the generated plugin passes the lint rules with `STRICT_LINT` on, passes its tests, builds an image, and registers with a real _ChRIS_ (miniChRIS).
+
+*Changes.* Every change reaches `main` through a pull request. After a change to `pyproject.toml`, run `uv lock` and commit `uv.lock`.
+
+*The design goal.* Before this version of the template, very few people outside the core _ChRIS_ team wrote plugins, because getting started took too much effort. Judge each change by whether a new author can still go from an empty repository to running their own code in a few minutes, by editing one file.

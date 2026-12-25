@@ -23,7 +23,7 @@ incoming/                 outgoing/
 
 ## Running it
 
-With [Apptainer](https://apptainer.org), nothing to install:
+With [Apptainer](https://apptainer.org):
 
 ```shell
 apptainer exec docker://ghcr.io/fnndsc/pl-plname plname --word ChRIS incoming/ outgoing/
@@ -48,7 +48,7 @@ In _ChRIS_, add the plugin to a feed after any plugin whose output holds text fi
 | `-i`, `--ignoreCase` | off | Treat upper and lower case as the same. |
 | `-V`, `--version` | | Print the version and exit. |
 
-`plname --help` prints the same. The exit status is 0 on success, 1 if no input file matched, and 2 if a flag's value cannot be used.
+`plname --help` prints the same list. The exit status is 0 on success, 1 if no input file matched, and 2 if a flag's value cannot be used.
 
 ## Development
 
@@ -57,14 +57,14 @@ uv sync --extra dev && source .venv/bin/activate
 plname --help
 ```
 
-The work is in `plname/plname.py`. Edit it and run the command again; nothing needs reinstalling or rebuilding.
+The analysis is in `plname/plname.py`. Edit that file and run the command again. You do not need to reinstall or rebuild anything.
 
 ```shell
 pytest                                   # the tests
 ruff check --fix . && ruff format .      # tidy up
 ```
 
-Test exactly as CI does, inside the image, where only the installed package can be imported:
+To run the tests the way CI does, run them inside the image. There, Python can only import the installed package, so files missing from the image are detected:
 
 ```shell
 docker build -t localhost/fnndsc/pl-plname .
@@ -72,6 +72,6 @@ docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp localhost/fnndsc/pl-plname \
     sh -c "pip install -q pytest && pytest -p no:cacheprovider /tests --pyargs plname --doctest-modules"
 ```
 
-To release, set `__version__` in `plname/__init__.py`, merge, and push a tag `v` plus that version. CI builds the image, tests inside it, pushes it, and registers the plugin with _ChRIS_. `ci_setup` stores the credentials for Docker Hub and _ChRIS_ as secrets of the repository, once.
+To release, set `__version__` in `plname/__init__.py`, merge the change, and push a git tag that is `v` followed by the same version. CI then builds the image, tests inside it, publishes it, and registers the plugin with _ChRIS_. Publishing to Docker Hub and registering with _ChRIS_ need credentials. Run `ci_setup` once to store them as secrets of the repository.
 
-This plugin was made from [python-chrisapp-template](https://github.com/FNNDSC/python-chrisapp-template); its [documentation](https://github.com/FNNDSC/python-chrisapp-template/tree/main/docs) covers adding dependencies, subpackages, data files and other programs, releasing, and the errors you are likely to meet.
+This plugin was made from [python-chrisapp-template](https://github.com/FNNDSC/python-chrisapp-template). The template's [documentation](https://github.com/FNNDSC/python-chrisapp-template/tree/main/docs) explains how to add dependencies, subpackages, data files and other programs, how to release, and how to fix common errors.
