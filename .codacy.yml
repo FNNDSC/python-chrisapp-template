@@ -1,0 +1,13 @@
+# Codacy configuration.
+#
+# Excluded from analysis:
+#   tests/          run commands by design, which security linters flag
+#   bootstrap.py    one-shot setup script; it removes itself when it runs
+#   style_check.py  copied unchanged from the style guide; fix it there
+#   kit/            runs the `gh` command by design, which security linters flag
+---
+exclude_paths:
+  - "tests/**"
+  - "bootstrap.py"
+  - "style_check.py"
+  - "kit/**"

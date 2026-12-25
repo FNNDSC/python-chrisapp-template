@@ -1,0 +1,18 @@
+# The development kit's own commands. `uv sync --extra dev` installs them into
+# the plugin's environment beside pytest and ruff. They are not part of the
+# plugin: nothing here goes into the image.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chrisapp-kit"
+version = "1.0.0"
+description = "Commands of the ChRIS plugin development kit"
+requires-python = ">=3.11"
+
+[project.scripts]
+ci_setup = "ci_setup:main"
+
+[tool.setuptools]
+py-modules = ["ci_setup"]

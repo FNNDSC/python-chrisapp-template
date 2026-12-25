@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plname"
+dynamic = ["version"]
+description = "A ChRIS plugin that counts occurrences of a word in every text file of its input"
+readme = "README.md"
+# The table form, not the bare string "MIT": chris_plugin_info reads the License
+# metadata field, which only this form writes.
+license = { text = "MIT" }
+# chris_plugin_info also reads the Author, Author-email and Home-page metadata
+# fields. A [project] table cannot write the first and last of those, so setup.cfg
+# supplies them; the author's name lives there alone, and only the address here.
+authors = [{ email = "dev@babyMRI.org" }]
+requires-python = ">=3.11"
+# What the plugin imports, and nothing else. This list is what the image installs.
+dependencies = ["chris_plugin>=0.4.0", "pflog>=2.0.0"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+
+[project.urls]
+Homepage = "https://github.com/FNNDSC/pl-plname"
+
+[project.scripts]
+plname = "plname.__main__:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.17,<0.18", "chrisapp-kit"]
+
+# The kit's commands (ci_setup) are installed from the kit/ directory of this
+# repository, by uv, with the dev tools.
+[tool.uv.sources]
+chrisapp-kit = { path = "kit", editable = true }
+
+# Every package under plname/ is installed: a new subdirectory with an
+# __init__.py needs no entry here.
+[tool.setuptools.packages.find]
+include = ["plname*"]
+
+# Files that are not Python are installed only if a pattern here matches them.
+# Add one line per directory of data, e.g. "atlases/*.nii.gz".
+[tool.setuptools.package-data]
+plname = ["data/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "plname.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "plname"]
+addopts = "--doctest-modules"

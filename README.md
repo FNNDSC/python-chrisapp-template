@@ -1,177 +1,79 @@
-# _ChRIS_ Plugin Template
+# python-chrisapp-template
 
-[![test status](https://github.com/FNNDSC/python-chrisapp-template/actions/workflows/src.yml/badge.svg)](https://github.com/FNNDSC/python-chrisapp-template/actions/workflows/src.yml)
-[![MIT License](https://img.shields.io/github/license/FNNDSC/python-chrisapp-template)](LICENSE)
+## What this is
 
-This is a minimal template repository for _ChRIS_ plugin applications in Python.
+[_ChRIS_](https://chrisproject.org) is a system for running chains, or pipelines, of analysis over data. Critically, _ChRIS_ is merely the scaffolding: the environment in which those pipelines run.
 
-## About _ChRIS_ Plugins
+It is common to hear, for example, of _ChRIS_ analyzing images to classify a tumor. Understandably so: from an end user's perspective it is quite possible to upload a medical image and have _ChRIS_ return a tumor report. But it is not _ChRIS_ that analyzes the data. The analysis is done by _ChRIS_ programs, historically called _plugins_ since they _plug into_ _ChRIS_.
 
-A _ChRIS_ plugin is a scientific data-processing software which can run anywhere all-the-same:
-in the cloud via a [web app](https://github.com/FNNDSC/ChRIS_ui/), or on your own laptop
-from the terminal. They are easy to build and easy to understand: most simply, a
-_ChRIS_ plugin is a command-line program which processes data from an input directory
-and creates data to an output directory with the usage
-`commandname [options...] inputdir/ outputdir/`.
+And therein lies the expansive power of the ecosystem.
 
-For more information, visit our website https://chrisproject.org
+> [!IMPORTANT]
+> The analysis parts of _ChRIS_ are exactly the Python programs you already know how to write (with a very light sprinkling of imports). You don't need to learn a new API or change how you think -- provided the way you think is essentially command-line driven: Python programs that accept flags and arguments.
 
-## How to Use This Template
-
-Go to https://github.com/FNNDSC/python-chrisapp-template and click "Use this template".
-The newly created repository is ready to use right away.
-
-A script `bootstrap.sh` is provided to help fill in and rename values for your new project.
-It is optional to use.
-
-1. Edit the variables in `bootstrap.sh`
-2. Run `./bootstrap.sh`
-3. Follow the instructions it will print out
-
-## Example Plugins
-
-Here are some good, complete examples of _ChRIS_ plugins created from this template.
-
-- https://github.com/FNNDSC/pl-dcm2niix (basic command wrapper example)
-- <https://github.com/FNNDSC/pl-adapt_object_mesh> (parallelizes a command)
-- https://github.com/FNNDSC/pl-mri-preview (uses [NiBabel](https://nipy.org/nibabel/))
-- https://github.com/FNNDSC/pl-pyvista-volume (example using Python package project structure and pytest)
-- https://github.com/FNNDSC/pl-fetal-cp-surface-extract (has a good README.md)
-
-## What's Inside
-
-| Path                       | Purpose                                                                                                                                                                                                  |
-|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `app.py`                   | Main script: start editing here!                                                                                                                                                                         |
-| `tests/`                   | Unit tests                                                                                                                                                                                               |
-| `setup.py`                 | [Python project metadata and installation script](https://packaging.python.org/en/latest/guides/distributing-packages-using-setuptools/#setup-py)                                                        |
-| `requirements.txt`         | List of Python dependencies                                                                                                                                                                              |
-| `Dockerfile`               | [Container image build recipe](https://docs.docker.com/engine/reference/builder/)                                                                                                                        |
-| `.github/workflows/ci.yml` | "continuous integration" using [Github Actions](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions): automatic testing, building, and uploads to https://chrisstore.co |
-
-## Contributing
-
-The source code for the `main` branch of this repository is on the
-[src](https://github.com/fnndsc/python-chrisapp-template/tree/src)
-branch, which has an additional file
-[`.github/workflows/src.yml`](https://github.com/FNNDSC/python-chrisapp-template/blob/src/.github/workflows/src.yml)
-When tests pass, changes are automatically merged into `main`.
-Developers should commit to or make pull requests targeting `src`.
-Do not push directly to `main`.
-
-This is a workaround in order to do automatic testing of this template
-without including the `.github/workflows/src.yml` file in the template itself.
-
-<!-- BEGIN README TEMPLATE
-
-# ChRIS Plugin Title
-
-[![Version](https://img.shields.io/docker/v/fnndsc/pl-appname?sort=semver)](https://hub.docker.com/r/fnndsc/pl-appname)
-[![MIT License](https://img.shields.io/github/license/fnndsc/pl-appname)](https://github.com/FNNDSC/pl-appname/blob/main/LICENSE)
-[![ci](https://github.com/FNNDSC/pl-appname/actions/workflows/ci.yml/badge.svg)](https://github.com/FNNDSC/pl-appname/actions/workflows/ci.yml)
-
-`pl-appname` is a [_ChRIS_](https://chrisproject.org/)
-_ds_ plugin which takes in ...  as input files and
-creates ... as output files.
-
-## Abstract
-
-...
-
-## Installation
-
-`pl-appname` is a _[ChRIS](https://chrisproject.org/) plugin_, meaning it can
-run from either within _ChRIS_ or the command-line.
-
-## Local Usage
-
-To get started with local command-line usage, use [Apptainer](https://apptainer.org/)
-(a.k.a. Singularity) to run `pl-appname` as a container:
+A plugin is a command-line program that reads files from one directory and writes files to another:
 
 ```shell
-apptainer exec docker://fnndsc/pl-appname commandname [--args values...] input/ output/
+commandname [--flags] inputdir/ outputdir/
 ```
 
-To print its available options, run:
+_ChRIS_ grew up in medical imaging, but nothing in the platform cares what a plugin computes. Code from any domain can be a plugin, as long as it keeps to that contract.
 
-```shell
-apptainer exec docker://fnndsc/pl-appname commandname --help
-```
+This repository is the template for writing one in Python: a complete, working plugin with placeholder names, ready to be renamed and filled with your own code.
 
-## Examples
+## Why it exists
 
-`commandname` requires two positional arguments: a directory containing
-input data, and a directory where to create output data.
-First, create the input directory and move input data into it.
+The simplest way to write and run a Python program is to open a text editor, save a script (say `myprog.py`), and run it with `python myprog.py`. This repository -- an SDK, if you will -- aspires to stay as close to that model as possible for a _ChRIS_ plugin, while handing you a full modern Python application: packaging, a lock file managed by [uv](https://docs.astral.sh/uv/), linting, tests, a container and CI.
 
-```shell
-mkdir incoming/ outgoing/
-mv some.dat other.dat incoming/
-apptainer exec docker://fnndsc/pl-appname:latest commandname [--args] incoming/ outgoing/
-```
+Many frameworks generate a fair number of files when they bootstrap a project. Still, only one of them really belongs to the developer, who can get started there without understanding the rest. Same here: the development kit builds the project, and your plugin lives in one file.
 
-## Development
+> [!TIP]
+> Pick a name for your plugin, run the builder, edit one file, and run it. No container, no rebuild -- every edit is live.
 
-Instructions for developers.
+It is also possible to develop within a _ChRIS_ system itself, where all you need is a web browser or a shell connection. That is not the scope of this repository: this is the way to build _ChRIS_ applications on your own metal.
 
-### Building
+## How to use it
 
-Build a local container image:
+You need git and [uv](docs/how-to.adoc#install-uv). You do not need to install Python, because uv downloads it.
 
-```shell
-docker build -t localhost/fnndsc/pl-appname .
-```
+1. On GitHub, click **Use this template** and name the new repository. This example uses `pl-brain_volume`.
 
-### Running
+   The `pl-` prefix stands for "plugin". It is a convention among _ChRIS_ plugins, not a requirement. The part after the prefix, `brain_volume`, becomes the name of the Python package and of the command.
 
-Mount the source code `app.py` into a container to try out changes without rebuild.
+2. Clone the repository, set the names, and install:
 
-```shell
-docker run --rm -it --userns=host -u $(id -u):$(id -g) \
-    -v $PWD/app.py:/usr/local/lib/python3.12/site-packages/app.py:ro \
-    -v $PWD/in:/incoming:ro -v $PWD/out:/outgoing:rw -w /outgoing \
-    localhost/fnndsc/pl-appname commandname /incoming /outgoing
-```
+    ```shell
+    git clone https://github.com/YOU/pl-brain_volume.git && cd pl-brain_volume
+    uv run --no-project bootstrap.py --title "Brain volume" --description "A ChRIS plugin that measures brain volume"
+    uv sync --extra dev && source .venv/bin/activate
+    ruff check --fix . && ruff format .
+    ```
 
-### Testing
+3. Run it:
 
-Run unit tests using `pytest`.
-It's recommended to rebuild the image to ensure that sources are up-to-date.
-Use the option `--build-arg extras_require=dev` to install extra dependencies for testing.
+    ```shell
+    mkdir incoming && echo "hello ChRIS, I am a ChRIS plugin" > incoming/hello.txt
+    brain_volume --word ChRIS incoming/ outgoing/
+    cat outgoing/hello.count.txt
+    ```
 
-```shell
-docker build -t localhost/fnndsc/pl-appname:dev --build-arg extras_require=dev .
-docker run --rm -it localhost/fnndsc/pl-appname:dev pytest
-```
+This prints `2`. You now have a working plugin called `brain_volume`. For now it counts words, which is the example analysis that comes with the template.
 
-## Release
+The analysis is in `brain_volume/brain_volume.py`. Open that file in your editor, change it, and run the command again. You do not need to reinstall or rebuild anything.
 
-Steps for release can be automated by [Github Actions](.github/workflows/ci.yml).
-This section is about how to do those steps manually.
+Run the tests at any time with `pytest`.
 
-### Increase Version Number
+## When you want to ship it
 
-Increase the version number in `setup.py` and commit this file.
+The project already contains a `Dockerfile` and a GitHub Actions workflow. You do not have to write either one, and you can ignore both until you are ready to release.
 
-### Push Container Image
+- **Container.** `docker build -t pl-brain_volume .` builds the image. The [tutorial](docs/tutorial.adoc) covers this step. If the plugin fails only inside the container, you can [debug it there with your source mounted](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted), without rebuilding the image after each change.
+- **CI/CD.** On every push, the workflow runs the tests, builds the image, and runs the tests again inside the image. When you push a version tag, it publishes the image and registers the plugin with _ChRIS_. Publishing to Docker Hub and registering with _ChRIS_ need credentials, and the command `ci_setup` stores them for you. See [Release](docs/how-to.adoc#release).
+- **Other ChRIS systems.** [Register the plugin with a ChRIS](docs/how-to.adoc#register-the-plugin-with-a-chris) explains how to add the plugin to a _ChRIS_ of your own or to the shared index of plugins.
 
-Build and push an image tagged by the version. For example, for version `1.2.3`:
+## Documentation
 
-```
-docker build -t docker.io/fnndsc/pl-appname:1.2.3 .
-docker push docker.io/fnndsc/pl-appname:1.2.3
-```
-
-### Get JSON Representation
-
-Run [`chris_plugin_info`](https://github.com/FNNDSC/chris_plugin#usage)
-to produce a JSON description of this plugin, which can be uploaded to _ChRIS_.
-
-```shell
-docker run --rm docker.io/fnndsc/pl-appname:1.2.3 chris_plugin_info -d docker.io/fnndsc/pl-appname:1.2.3 > chris_plugin_info.json
-```
-
-Intructions on how to upload the plugin to _ChRIS_ can be found here:
-https://chrisproject.org/docs/tutorials/upload_plugin
-
-END README TEMPLATE -->
+- [Tutorial](docs/tutorial.adoc): build a first plugin, from an empty repository to a release. About half an hour.
+- [Concepts](docs/concepts.adoc): what _ChRIS_ does with a plugin, and what each import is for.
+- [How to](docs/how-to.adoc): instructions for single tasks, such as adding a flag, a dependency, a data file or a GPU, debugging in the container, releasing, and registering with a _ChRIS_.
+- [Troubleshooting](docs/troubleshooting.adoc): error messages, with their causes and fixes.

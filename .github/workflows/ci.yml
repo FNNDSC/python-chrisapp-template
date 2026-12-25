@@ -1,180 +1,184 @@
-# Continuous integration testing for ChRIS Plugin.
-# https://github.com/FNNDSC/python-chrisapp-template/wiki/Continuous-Integration
+# Continuous integration for a ChRIS plugin.
 #
-# - on push and PR: run pytest
-# - on push to main: build and push container images as ":latest"
-# - on push to semver tag: build and push container image with tag and
-#                          upload plugin description to https://chrisstore.co
+# - every push and pull request: lint (advisory, see STRICT_LINT), and test on
+#   every supported Python;
+#   then build the container image and run the same tests inside it
+# - push to main: also push the image as ":latest"
+# - push of a version tag (v1.2.3): also push the image as ":1.2.3" and
+#   register the plugin with ChRIS
+#
+# Nothing is published unless the tests pass, on the runner and in the image.
+# A step that needs a secret the repository does not have is skipped, so a new
+# repository is green from its first push. docs/how-to.adoc, "Release", lists the secrets.
 
-name: build
+name: ci
 
 on:
   push:
-    branches: [ main ]
-    tags:
-      - "v?[0-9]+.[0-9]+.[0-9]+*"
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE: plname
+  # "false": lint and style findings are reported but do not fail the build.
+  # "true": they do. Tests always count.
+  STRICT_LINT: "false"
 
 jobs:
   test:
-    name: Unit tests
-    if: false  # delete this line to enable automatic testing
+    name: Lint and test (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v4
-      - name: Build
-        uses: docker/build-push-action@v7
-        with:
-          build-args: extras_require=dev
-          context: .
-          load: true
-          push: false
-          tags: "localhost/local/app:dev"
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Run pytest
-        run: |
-          docker run -v "$GITHUB_WORKSPACE:/app:ro" -w /app localhost/local/app:dev \
-            pytest -o cache_dir=/tmp/pytest
-
-  build:
-    name: Build
-    if: false  # delete this line and uncomment the line below to enable automatic builds
-    # if: github.event_name == 'push' || github.event_name == 'release'
-    # needs: [ test ]  # uncomment to require passing tests
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Decide image tags
-        id: info
-        shell: python
-        run: |
-          import os
-          import itertools
-
-          def join_tag(t):
-            registry, repo, tag = t
-            return f'{registry}/{repo}:{tag}'.lower()
-
-          registries = ['docker.io', 'ghcr.io']
-          repos = ['${{ github.repository }}']
-          if '${{ github.ref_type }}' == 'branch':
-              tags = ['latest']
-          elif '${{ github.ref_type }}' == 'tag':
-              tag = '${{ github.ref_name }}'
-              version = tag[1:] if tag.startswith('v') else tag
-              tags = ['latest', version]
-          else:
-              tags = []
-
-          if '${{ github.ref_type }}' == 'tag':
-              local_tag = join_tag(('ghcr.io', '${{ github.repository }}', version))
-          else:
-              local_tag = join_tag(('localhost', '${{ github.repository }}', 'latest'))
-
-          product = itertools.product(registries, repos, tags)
-          tags_csv = ','.join(map(join_tag, product))
-          outputs = {
-              'tags_csv' : tags_csv,
-              'push'     : 'true' if tags_csv else 'false',
-              'local_tag': local_tag
-          }
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for k, v in outputs.items():
-                  out.write(f'{k}={v}\n')
-
       - uses: actions/checkout@v6
-        # QEMU is used for non-x86_64 builds
-      - uses: docker/setup-qemu-action@v4
-        # buildx adds additional features to docker build
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/setup-python@v6
         with:
-          driver-opts: network=host
-
-        # Here, we want to do the docker build twice:
-        # The first build pushes to our local registry for testing.
-        # The second build pushes to Docker Hub and ghcr.io 
-      - name: Build (local only)
-        uses: docker/build-push-action@v7
-        id: docker_build
-        with:
-          context: .
-          file: ./Dockerfile
-          tags: ${{ steps.info.outputs.local_tag }}
-          load: true
-          cache-from: type=gha
-      # If you have a directory called examples/incoming/ and examples/outgoing/, then
-      # run your ChRIS plugin with no parameters, and assert that it creates all the files
-      # which are expected. File contents are not compared.
-      - name: Run examples
-        id: run_examples
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # --locked fails if uv.lock no longer matches pyproject.toml. Putting the
+      # environment on PATH is what "activate" does on your own machine.
+      - name: Install
         run: |
-          if ! [ -d 'examples/incoming/' ] || ! [ -d 'examples/outgoing/' ]; then
-            echo "No examples."
-            exit 0
+          uv sync --locked --extra dev --python "${{ matrix.python }}"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Lint
+        continue-on-error: ${{ env.STRICT_LINT != 'true' }}
+        run: |
+          ruff check .
+          ruff format --check .
+          python style_check.py "$PACKAGE" tests
+      - name: Test
+        run: pytest
+
+  image:
+    name: Build, test and publish the image
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
+      HAS_CHRIS: ${{ secrets.CHRISPROJECT_USERNAME != '' && secrets.CHRISPROJECT_PASSWORD != '' }}
+      # The template repository itself builds and tests its image but never
+      # publishes one. In a plugin's repository this is always true.
+      MAY_PUBLISH: ${{ github.event_name == 'push' && github.repository != 'FNNDSC/python-chrisapp-template' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Decide image names
+        id: info
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          version="$(sed -n 's/^__version__: str = "\(.*\)"$/\1/p' "$PACKAGE/__init__.py")"
+          if [ -z "$version" ]; then
+            echo "::error::no __version__ found in $PACKAGE/__init__.py"
+            exit 1
           fi
-        
-          dock_image=${{ steps.info.outputs.local_tag }}
-          output_dir=$(mktemp -d)
-          cmd=$(docker image inspect -f '{{ (index .Config.Cmd 0) }}' $dock_image)
-          docker run --rm -u "$(id -u):$(id -g)" \
-            -v "$PWD/examples/incoming:/incoming:ro" \
-            -v "$output_dir:/outgoing:rw" \
-            $dock_image $cmd /incoming /outgoing
-          
-          for expected_file in $(find examples/outgoing -type f); do
-            fname="${expected_file##*/}"
-            out_path="$output_dir/$fname"
-            printf "Checking output %s exists..." "$out_path"
-            if [ -f "$out_path" ]; then
-              echo "ok"
-            else
-              echo "not found"
-              exit 1
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match __version__ $version: expected v$version"
+            exit 1
+          fi
+
+          registries="ghcr.io"
+          if [ "$HAS_DOCKERHUB" = true ]; then
+            registries="docker.io ghcr.io"
+          fi
+          tags=""
+          for registry in $registries; do
+            tags="$tags,$registry/$repo:latest"
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              tags="$tags,$registry/$repo:$version"
             fi
           done
 
-      - name: Login to DockerHub
-        if: (github.event_name == 'push' || github.event_name == 'release') && contains(steps.info.outputs.tags_csv, 'docker.io')
+          # The name ChRIS pulls the plugin by: Docker Hub when the repository
+          # can push there, the GitHub registry otherwise.
+          {
+            echo "version=$version"
+            echo "tags=${tags#,}"
+            echo "image=${registries%% *}/$repo:$version"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: ${{ steps.info.outputs.image }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The guard against "works in the checkout, broken in the image". Only
+      # tests/ is mounted, so `import plname` can find nothing but the installed
+      # package: a subpackage or a data file that was not packaged fails here.
+      - name: Test inside the image
+        run: |
+          docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            "${{ steps.info.outputs.image }}" \
+            sh -c "pip install --quiet --root-user-action=ignore pytest \
+                   && pytest -p no:cacheprovider /tests --pyargs $PACKAGE --doctest-modules"
+
+      # The installed command must start as a user who is not root, and the
+      # description ChRIS registers must be producible from the image alone.
+      - name: Run the installed command and describe the plugin
+        run: |
+          image="${{ steps.info.outputs.image }}"
+          docker run --rm -u "$(id -u):$(id -g)" "$image" "$PACKAGE" --version
+          docker run --rm "$image" chris_plugin_info --dock-image "$image" > plugin-description.json
+          cat plugin-description.json
+
+      - name: Log in to Docker Hub
+        if: env.MAY_PUBLISH == 'true' && env.HAS_DOCKERHUB == 'true'
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
-      - name: Login to GitHub Container Registry
-        if: (github.event_name == 'push' || github.event_name == 'release') && contains(steps.info.outputs.tags_csv, 'ghcr.io')
+      - name: Log in to the GitHub container registry
+        if: env.MAY_PUBLISH == 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push
+
+      - name: Push
+        if: env.MAY_PUBLISH == 'true'
         uses: docker/build-push-action@v7
-        if: (github.event_name == 'push' || github.event_name == 'release')
         with:
           context: .
-          file: ./Dockerfile
-          tags: ${{ steps.info.outputs.tags_csv }}
-          # if non-x86_84 architectures are supported, add them here
-          platforms: linux/amd64  #,linux/arm64,linux/ppc64le
-          push: ${{ steps.info.outputs.push }}
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.info.outputs.tags }}
+          # To build for other architectures too, add docker/setup-qemu-action
+          # before the Build step and list them here, e.g. linux/amd64,linux/arm64
+          platforms: linux/amd64
+          push: true
+          cache-from: type=gha
 
-      - name: Upload ChRIS Plugin
+      - name: Register the plugin with ChRIS
         id: upload
-        if: github.ref_type == 'tag'
+        if: env.MAY_PUBLISH == 'true' && github.ref_type == 'tag' && env.HAS_CHRIS == 'true'
         uses: FNNDSC/upload-chris-plugin@v1
         with:
-          dock_image: ${{ steps.info.outputs.local_tag }}
+          description_file: plugin-description.json
           username: ${{ secrets.CHRISPROJECT_USERNAME }}
           password: ${{ secrets.CHRISPROJECT_PASSWORD }}
           chris_url: https://cube.chrisproject.org/api/v1/
           compute_names: NERC
 
-      - name: Update DockerHub description
-        if: steps.upload.outcome == 'success'
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa #v5.0.0
+      - name: Update the Docker Hub description
+        if: steps.upload.outcome == 'success' && env.HAS_DOCKERHUB == 'true'
+        continue-on-error: true
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}

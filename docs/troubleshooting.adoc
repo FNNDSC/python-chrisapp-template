@@ -1,0 +1,151 @@
+= Troubleshooting
+:toc: preamble
+:toc-title: Messages
+:toclevels: 2
+
+This page lists error messages you may see, grouped by when they occur. Each entry gives the cause and the fix. The examples use the plugin `pl-brain_volume` with the package `brain_volume`.
+
+== Starting the plugin
+
+[[a-chris-plugins-main-function-must-accept-its-options-as-its-first-argument]]
+=== `A ChRIS plugin's main function must accept its options as its first argument`
+
+*Cause:* The module that defines `main` contains the line `from __future__ import annotations`. `chris_plugin` checks that the parameters of `main` are annotated with the classes `Namespace` and `Path`. That import turns every annotation into a string, so the check fails.
+
+*Fix:* Remove the import from that module. In the template this is `__main__.py`, and `ruff.toml` already exempts this file from the rule that asks for the import. All other modules can keep it.
+
+[[specified-plugin_type-but-detected-]]
+=== `Specified plugin_type="…" but detected "…"`
+
+*Cause:* The decorator states one plugin type and the parameters of `main` imply another.
+
+*Fix:* Make them agree. A `ds` plugin's `main` takes `(options, inputdir, outputdir)`. An `fs` plugin's `main` takes `(options, outputdir)`.
+
+[[modulenotfounderror-or-filenotfounderror-in-the-container-but-not-on-your-machine]]
+=== `ModuleNotFoundError` or `FileNotFoundError` in the container, but not on your machine
+
+*Cause:* A module or a data file is in your checkout but was not installed into the image.
+
+*Fix:* Check these three points.
+
+* A directory of Python code must contain an `__init__.py`. Without it, the directory is not a package and is not installed.
+* A file that is not Python is installed only if a pattern under `[tool.setuptools.package-data]` in `pyproject.toml` matches it.
+* A data file must be read with `importlib.resources`, as `resources.py` does. A path relative to the working directory does not work in the image.
+
+To reproduce the error on your machine, run xref:how-to.adoc#test-inside-the-image[Test inside the image].
+
+=== `PluginSingletonException: singleton already registered`
+
+*Cause:* One Python process imported two functions that are decorated with `@chris_plugin`, or it imported the module that defines `main` under two different names.
+
+*Fix:* A package must have exactly one decorated `main`. If a test needs a second decorated function, pass `singleton=False` to that decorator.
+
+=== `PermissionError` or `Read-only file system` when the plugin runs
+
+*Cause:* The plugin writes to a location other than its output directory. In _ChRIS_, the container can run as a user other than root, and the input directory is read-only.
+
+*Fix:* Write results to the output directory. For temporary files, use a directory created with `tempfile`. Some libraries write a cache to the home directory. Most of them read an environment variable that changes this location, and you can set that variable in the `Dockerfile`.
+
+[[uv-run-yourpackage--fails-with-yourpackage-is-not-a-package]]
+=== `uv run brain_volume …` fails with `'brain_volume' is not a package`
+
+*Cause:* The command and the package directory have the same name. In the top directory of the repository, `uv run` interprets the name as the directory and tries to run the directory as a script.
+
+*Fix:* Activate the environment with `source .venv/bin/activate` and run `brain_volume …` directly. Alternatively, use `uv run python -m brain_volume …`.
+
+[[the-lockfile-at-uvlock-needs-to-be-updated-but---locked-was-provided]]
+=== `The lockfile at uv.lock needs to be updated, but --locked was provided`
+
+*Cause:* `pyproject.toml` was changed and `uv.lock` was not updated to match. The same message also appears when your version of uv is much older than the version that wrote `uv.lock`.
+
+*Fix:* Run `uv lock` and commit `uv.lock`. If the message remains, update uv with `uv self update`.
+
+== Describing and registering the plugin
+
+[[typeerror-argument-should-be-a-str-or-an-ospathlike-object--not-nonetype-from-chris_plugin_info]]
+=== `TypeError: argument should be a str or an os.PathLike object … not 'NoneType'` from `chris_plugin_info`
+
+*Cause:* `chris_plugin_info` searches `PATH` for your plugin's command and does not find it. This happens when the virtual environment is not activated.
+
+*Fix:* Activate the environment with `source .venv/bin/activate`, or add the environment's `bin` directory to `PATH`.
+
+[[could-not-find-chris-plugin--found-multiple-chris-plugin-distributions]]
+=== `Could not find ChRIS plugin` or `Found multiple ChRIS plugin distributions`
+
+*Cause:* `chris_plugin_info` identifies the plugin by searching the installed packages for one that depends on `chris_plugin`. It found none, or more than one.
+
+*Fix, if none was found:* Install the plugin with `uv sync --extra dev`, and check that `chris_plugin` is listed under `dependencies` in `pyproject.toml`.
+
+*Fix, if several were found:* The environment contains more than one plugin. Pass the name of yours: `chris_plugin_info --dock-image … brain_volume`. If the other plugin is called `plname`, the template was installed into this environment before `bootstrap.py` was run. `uv sync --extra dev` removes it.
+
+[[action-cannot-be-used-with-a-chris-plugin--unsupported-parameter-type]]
+=== `Action cannot be used with a ChRIS plugin` or `Unsupported parameter type`
+
+*Cause:* The plugin has a flag that _ChRIS_ cannot show as a form field.
+
+*Fix:* Use only the actions `store`, `store_true` and `store_false`, and only the types `str`, `int`, `float` and `bool`. The actions `append` and `count`, custom actions, `nargs`, subparsers and your own positional arguments are not supported. To accept a list, take one string with comma-separated values and split it in your code. The flags `--version` and `--help` are allowed, because they are left out of the descriptor.
+
+=== `default=… violates type=…`
+
+*Cause:* The default of a flag does not have the type that the flag declares. Example: `type=float, default=1`.
+
+*Fix:* Give the default the declared type. In the example, write `default=1.0`.
+
+=== Registration fails with HTTP 400: `documentation: This field may not be null`
+
+*Cause:* The metadata of the installed package has no home page. Usually it has no author either, and the author appears as `None <…>`. `chris_plugin_info` reads the metadata fields `Home-page`, `Author` and `Author-email`. `pyproject.toml` alone does not write these fields.
+
+*Fix:* Keep the file `setup.cfg` with its `author`, `author_email` and `url` lines.
+
+=== The `license` in the descriptor is `null`
+
+*Cause:* `pyproject.toml` has `license = "MIT"`. Current build tools write this form to a metadata field that `chris_plugin_info` does not read.
+
+*Fix:* Use the table form: `license = { text = "MIT" }`.
+
+=== A flag is marked `required=True`
+
+*Cause:* This does not produce an error message, but it makes the plugin hard to use. A required flag has no default, so every user must fill it in on every form and in every pipeline.
+
+*Fix:* Give the flag a default. If no sensible default exists, use an empty one. At the start of `main`, check whether the value is empty. If it is, print what is missing and return 2.
+
+== Continuous integration and release
+
+[[tag-v123-does-not-match-__version__-122]]
+=== `tag v1.2.3 does not match __version__ 1.2.2`
+
+*Cause:* The git tag and the version in `brain_volume/__init__.py` are different. CI requires them to be equal, so that the image tag, the registered version and the code always agree.
+
+*Fix:* Delete the tag, correct the tag or the version, and push the tag again.
+
+=== The tests pass in the job "Lint and test" and fail in the step "Test inside the image"
+
+*Cause:* The first job tests your checkout. The second tests the image, which contains only what was installed. Something in the checkout is missing from the image.
+
+*Fix:* See <<modulenotfounderror-or-filenotfounderror-in-the-container-but-not-on-your-machine>>.
+
+[[the-image-is-pushed-to-ghcrio-but-not-to-docker-hub-or-the-plugin-is-not-registered]]
+=== The image is pushed to `ghcr.io` but not to Docker Hub, or the plugin is not registered
+
+*Cause:* The repository does not have the secrets for these steps, so CI skipped them.
+
+*Fix:* Run `ci_setup`. See xref:how-to.adoc#release[Release].
+
+=== ChRIS registered the plugin but cannot pull the image
+
+*Cause:* The package on `ghcr.io` is private.
+
+*Fix:* On GitHub, open the package's settings and change its visibility to public. Alternatively, add the Docker Hub secrets. CI then registers the plugin under its Docker Hub name.
+
+[[ruff-or-style_checkpy-complains-after-bootstrappy]]
+=== `ruff` or `style_check.py` reports findings after `bootstrap.py`
+
+*Cause:* The new package name changes the sort order of the imports and the length of some lines.
+
+*Fix:* Run `ruff check --fix . && ruff format .` once.
+
+=== The image has an older version of a dependency than PyPI
+
+*Cause:* This is intended. The image contains the versions recorded in `uv.lock`, because the tests ran with those versions.
+
+*Fix:* To use a newer release, run `uv lock --upgrade-package PACKAGE`, run the tests, commit `uv.lock`, and release a new version of the plugin. Dependabot opens pull requests for such updates once a month.

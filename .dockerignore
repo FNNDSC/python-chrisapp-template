@@ -1,18 +1,25 @@
+# Only what installing the plugin needs goes into the build: the package, its
+# metadata, uv.lock and the README the metadata points at.
 .git/
 .github/
 .dockerignore
 Dockerfile
+docs/
+tests/
+bootstrap.py
 
 *~
 *.DS_Store
 *.egg-info/
 __pycache__/
+build/
+dist/
 
 .docker
-
 .idea/
 .vscode/
 
-examples/
-
 venv/
+.venv/
+.ruff_cache/
+.pytest_cache/
