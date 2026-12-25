@@ -85,7 +85,8 @@ jobs:
             sh -c "pip install --quiet --root-user-action=ignore pytest \
                    && pytest -p no:cacheprovider /tests --pyargs ghactions_testtemplate --doctest-modules"
       - name: Spin up ChRIS
-        uses: FNNDSC/miniChRIS-docker@master
+        # Pinned to a commit of master (2026-05-12); Dependabot moves it forward.
+        uses: FNNDSC/miniChRIS-docker@4d689ba7b221b55f0ed216ce8f2d3168974877c4
         with:
           plugins: ${{ env.IMAGE }}
       - name: Assert the plugin is registered

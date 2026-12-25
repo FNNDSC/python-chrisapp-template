@@ -114,4 +114,5 @@ def main(options: Namespace, inputDir: Path, outputDir: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # The decorator parses the command line and supplies the three arguments.
+    sys.exit(main())  # pylint: disable=no-value-for-parameter
