@@ -243,5 +243,6 @@ and once it is registered, a _ChRIS_ user can add *Count matching lines* to a fe
 == Where next
 
 * A library, a data file, a program that is not Python, a GPU: each is a short recipe in xref:how-to.adoc[How to].
+* Your plugin in a _ChRIS_ other than the public one, or in the https://github.com/FNNDSC/chris-plugins[index of plugins]: xref:how-to.adoc#register-the-plugin-with-a-chris[Register the plugin with a ChRIS].
 * An error message you do not recognise: xref:troubleshooting.adoc[Troubleshooting].
 * A complete _ChRIS_ on your own machine to try the plugin in: https://github.com/FNNDSC/miniChRIS-docker[miniChRIS].

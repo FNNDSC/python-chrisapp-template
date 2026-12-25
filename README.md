@@ -63,11 +63,11 @@ That prints `2`. You have a plugin called `brain_volume` which, for now, counts 
 The project already has a `Dockerfile` and a GitHub Actions workflow. You write neither, and you need neither until now.
 
 - **Container**: `docker build -t pl-brain-volume .` -- see [the tutorial](docs/tutorial.adoc). When something fails only in the container, [mount your source into it](docs/how-to.adoc#debug-in-the-container-with-your-source-mounted) and debug there, without rebuilding.
-- **CI/CD**: every push runs the tests, builds the image, and runs the tests again inside it. A version tag publishes the image and registers the plugin with _ChRIS_. Credentials, if you want Docker Hub or _ChRIS_ registration, are one command: `python ci_setup.py` -- see [How to: release](docs/how-to.adoc#release).
+- **CI/CD**: every push runs the tests, builds the image, and runs the tests again inside it. A version tag publishes the image and registers the plugin with _ChRIS_. Credentials, if you want Docker Hub or _ChRIS_ registration, are one command: `python ci_setup.py` -- see [How to: release](docs/how-to.adoc#release). Getting a plugin into a _ChRIS_ of your own is [an advanced topic](docs/how-to.adoc#register-the-plugin-with-a-chris).
 
 ## Documentation
 
 - [Tutorial](docs/tutorial.adoc): your first plugin, from empty repository to released. Half an hour.
 - [Concepts](docs/concepts.adoc): what _ChRIS_ does with a plugin, and what the imports are for.
-- [How to](docs/how-to.adoc): one task at a time -- install uv, add a flag, a dependency, a data file, a program that is not Python, a GPU; release.
+- [How to](docs/how-to.adoc): one task at a time -- install uv, add a flag, a dependency, a data file, a program that is not Python, a GPU; debug in the container; release; register with a _ChRIS_.
 - [Troubleshooting](docs/troubleshooting.adoc): error messages, and what to do about them.

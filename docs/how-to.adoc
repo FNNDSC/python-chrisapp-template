@@ -384,17 +384,57 @@ The same thing by hand is *Settings → Secrets and variables → Actions* on Gi
 |`CHRISPROJECT_USERNAME`, `CHRISPROJECT_PASSWORD` |On a tag, registers the plugin with https://cube.chrisproject.org. The account must be an administrator there.
 |===
 
-To register with a different _ChRIS_, change `chris_url` and `compute_names` in the last steps of `.github/workflows/ci.yml`. To register by hand, produce the description and give it to that _ChRIS_'s administrator:
-
-[source,shell]
-----
-docker run --rm ghcr.io/fnndsc/pl-plname:1.1.0 \
-    chris_plugin_info --dock-image ghcr.io/fnndsc/pl-plname:1.1.0 > description.json
-----
+To register anywhere else, or by hand, see <<register-the-plugin-with-a-chris>>.
 
 The first image a repository pushes to `ghcr.io` may be private, depending on the owner's settings. If `docker pull` is refused, open the package from the repository's front page on GitHub and, under *Package settings*, change its visibility to public.
 
 A tag publishes to the world and a registered version cannot be replaced. If a release is wrong, fix it and release the next version.
+
+== Register the plugin with a ChRIS
+
+An advanced topic: skip it until someone needs to run your plugin from a _ChRIS_ you do not get for free. A release registers with the public _ChRIS_ at https://cube.chrisproject.org, given the secrets (see <<release>>). Everything else is here.
+
+What a _ChRIS_ registers is the plugin's _descriptor_: a JSON file with its name, version, image and flags. The image prints its own:
+
+[source,shell]
+----
+docker run --rm ghcr.io/fnndsc/pl-plname:1.1.0 \
+    chris_plugin_info --dock-image ghcr.io/fnndsc/pl-plname:1.1.0 > pl-plname.json
+----
+
+The image named after `--dock-image` is the one _ChRIS_ will pull, so it must be published and public. Registering needs an administrator of that _ChRIS_. With the descriptor in hand there are three places it can go.
+
+*The index of plugins.* https://github.com/FNNDSC/chris-plugins[FNNDSC/chris-plugins] holds one descriptor per plugin, at its latest version, in git. No single _ChRIS_ owns the list, and any _ChRIS_ can be filled from it. To have yours in every _ChRIS_ that is, open a pull request there that adds or replaces `plugins/pl-plname.json`, and say in the commit message that the descriptor came from the plugin's own `chris_plugin_info`. The file is named for the plugin, and a flag named like a credential (`password`, `token`, `secret`, `key`) must have an empty default. That repository's README has the rules, and its checks run on the pull request.
+
+*One ChRIS, with mise.* https://github.com/HARBOR-Medical-AI/mise[mise] is the _ChRIS_ shell stack; its terminal, `chell`, has the commands that register plugins. `sudo` there asks for the administrator's name and password, for that one command.
+
+[source,shell]
+----
+npm install -g @fnndsc/chell
+chell you@https://cube.example.org/api/v1/
+----
+
+[source,shell]
+----
+sudo plugin add --json ./pl-plname.json    # this one plugin, from its descriptor
+plugin sync --plan                         # what the index has that this ChRIS lacks
+sudo plugin sync                           # the plan, one question, then the adds
+----
+
+`plugin sync` fills the _ChRIS_ from the index, so once your pull request is merged there, a sync brings your plugin along with everyone else's. It adds what is missing and newer versions beside older ones; it never deletes or changes a plugin already registered. https://github.com/HARBOR-Medical-AI/mise/blob/main/packages/chell/docs/plugins.adoc[mise's own page] covers `plugin add`, `sync`, `validate` and `index` in full.
+
+*One ChRIS, by hand.* The administrative API takes the descriptor directly:
+
+[source,shell]
+----
+curl -u ADMIN:PASSWORD \
+    -F fname=@pl-plname.json -F compute_names=COMPUTE_RESOURCE \
+    https://cube.example.org/chris-admin/api/v1/
+----
+
+To have CI register with a _ChRIS_ other than the public one, change `chris_url` and `compute_names` in the last steps of `.github/workflows/ci.yml`, and store that _ChRIS_'s administrator in the `CHRISPROJECT` secrets.
+
+To try all this without touching a real system, https://github.com/FNNDSC/miniChRIS-docker[miniChRIS] is a complete _ChRIS_ on your own machine.
 
 == Build for other architectures
 
