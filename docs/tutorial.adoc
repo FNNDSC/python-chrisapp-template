@@ -6,7 +6,7 @@ The plugin is small so that the tutorial can focus on the steps. The steps are t
 
 The tutorial takes about half an hour. You need git and xref:how-to.adoc#install-uv[uv]. You need Docker from step 6 onwards. Steps 1 to 5 give you a working program, and you can stop there.
 
-The commands and results in steps 2 to 5 were run and checked against the template.
+The commands and results in steps 2 to 6 were run and checked against the template.
 
 == 1. Create the repository
 
