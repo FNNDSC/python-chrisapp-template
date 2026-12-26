@@ -56,17 +56,17 @@ uv run --no-project bootstrap.py --name pl-count_word --package count_word
 
 == Find your way around
 
-A new plugin has a number of files. You only need to edit one of them to start: `count_word/count_word.py`. The table lists the others so that you know what they are when you need them.
+A new plugin has a number of files. You only need to edit one of them to start: `count_word/count_word.py`. The file is named after the plugin, so for `pl-brain_volume` it is `brain_volume/brain_volume.py`. The table lists the others so that you know what they are when you need them.
 
 [cols="2,3"]
 |===
 |Path |What it is
 
 |`count_word/count_word.py`
-|The analysis. *Start here.*
+|The plugin: its flags, the analysis, and the `main` function that _ChRIS_ runs. *Start here.*
 
 |`count_word/__main__.py`
-|The command line: the flags, and the `main` function that _ChRIS_ runs.
+|Three lines that let `python -m count_word` run the plugin. Nothing to edit.
 
 |`count_word/models.py`
 |The data classes that the analysis returns.
@@ -101,9 +101,7 @@ A new plugin has a number of files. You only need to edit one of them to start: 
 
 == Add a flag
 
-A new flag needs changes in two files.
-
-In `count_word/__main__.py`, add the flag to the parser:
+A new flag is one line in `count_word/count_word.py`. Add it after the other `parser.add_argument` calls near the top of the file:
 
 [source,python]
 ----
@@ -112,7 +110,7 @@ parser.add_argument(
 )
 ----
 
-In the same file, pass its value on in `main`. Then, in `count_word/count_word.py`, add a field for it to the options class, where the analysis can read it. The xref:tutorial.adoc#4-add-a-flag[tutorial] walks through a complete example.
+Its value is then `options.minimum`. `main` receives the parsed flags as `options` and passes that object to `run_execute` and `file_process`, so the analysis can read the new value without any other change. The xref:tutorial.adoc#4-add-a-flag[tutorial] walks through a complete example.
 
 _ChRIS_ shows each flag to its users as a field in a web form. That limits what a flag can be:
 
@@ -266,7 +264,7 @@ Add a flag for the number of workers and give it a default of 1. All workers sha
 
 == Ask for memory, CPUs or a GPU
 
-The constants near the top of `count_word/__main__.py` state what one run of the plugin needs. They are passed to the `@chris_plugin` decorator, and the compute resource reserves that amount for each run.
+The constants near the top of `count_word/count_word.py` state what one run of the plugin needs. They are passed to the `@chris_plugin` decorator, and the compute resource reserves that amount for each run.
 
 [source,python]
 ----
@@ -335,7 +333,7 @@ Add a call to `breakpoint()` at the line where you want to stop:
 
 [source,python]
 ----
-def file_process(inputFile: Path, outputFile: Path, options: CountOptions) -> FileCount:
+def file_process(inputFile: Path, outputFile: Path, options: Namespace) -> FileCount:
     breakpoint()
     text: str = inputFile.read_text(encoding="utf-8", errors="replace")
 ----
@@ -344,7 +342,7 @@ Run the same `docker run` command. The `-it` option connects your keyboard to th
 
 [source,text]
 ----
-> /src/count_word/count_word.py(121)file_process()
+> /src/count_word/count_word.py(166)file_process()
 -> breakpoint()
 (Pdb) p inputFile.name
 'hello.txt'
@@ -588,7 +586,7 @@ Each time the plugin runs, it prints one line of JSON to standard error when it 
 
 The line comes from the `@timed` decorator on `main`, which is part of the https://github.com/FNNDSC/pflog[pflog] library.
 
-The record includes the host name, the user name and the working directory. To turn it off, pass `NullReporter` to `@timed` in `count_word/__main__.py`:
+The record includes the host name, the user name and the working directory. To turn it off, pass `NullReporter` to `@timed` in `count_word/count_word.py`:
 
 [source,python]
 ----

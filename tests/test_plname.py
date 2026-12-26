@@ -13,14 +13,15 @@ import json
 import os
 import subprocess
 import sys
+from argparse import Namespace
 from pathlib import Path
 
 import pytest
 from chris_plugin.parameters import serialize
 
-from plname import CountOptions, RunSummary, __version__, run_execute
-from plname.__main__ import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main, parser
+from plname import RunSummary, __version__, run_execute
 from plname.counting import frequencies_rank, occurrences_count, words_count
+from plname.plname import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main, parser
 from plname.resources import banner_read
 
 IMAGE: str = f"docker.io/fnndsc/pl-plname:{__version__}"
@@ -61,7 +62,7 @@ def test_occurrences_count_refusesEmptyWord() -> None:
 def test_run_execute_mirrorsTheTree(tree: tuple[Path, Path]) -> None:
     """Each selected input file gets an output file at the same relative path."""
     inputDir, outputDir = tree
-    summary: RunSummary = run_execute(CountOptions(word="ChRIS"), inputDir, outputDir)
+    summary: RunSummary = run_execute(parser.parse_args(["--word", "ChRIS"]), inputDir, outputDir)
     assert (outputDir / "plain.count.txt").read_text() == "count: 2\n"
     assert (outputDir / "sub" / "deep.count.txt").read_text() == "count: 0\n"
     assert not (outputDir / "skipped.count.txt").exists()
@@ -71,7 +72,9 @@ def test_run_execute_mirrorsTheTree(tree: tuple[Path, Path]) -> None:
 def test_run_execute_reportsWhatIsAskedFor(tree: tuple[Path, Path]) -> None:
     """The total, the percentage and the most frequent words are reported on request."""
     inputDir, outputDir = tree
-    options: CountOptions = CountOptions(word="ChRIS", showTotal=True, showPercent=True, top=2)
+    options: Namespace = parser.parse_args(
+        ["--word", "ChRIS", "--total", "--percent", "--top", "2"]
+    )
     summary: RunSummary = run_execute(options, inputDir, outputDir)
     report: str = (outputDir / "plain.count.txt").read_text()
     assert report == "count: 2\ntotal: 7\npercent: 28.57\ntop: ChRIS 2, I 1\n"

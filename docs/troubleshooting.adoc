@@ -12,7 +12,7 @@ This page lists error messages you may see, grouped by when they occur. Each ent
 
 *Cause:* The module that defines `main` contains the line `from __future__ import annotations`. `chris_plugin` checks that the parameters of `main` are annotated with the classes `Namespace` and `Path`. That import turns every annotation into a string, so the check fails.
 
-*Fix:* Remove the import from that module. In the template this is `__main__.py`, and `ruff.toml` already exempts this file from the rule that asks for the import. All other modules can keep it.
+*Fix:* Remove the import from that module. In the template this is the plugin's main file, `plname/plname.py` before the builder renames it, and `ruff.toml` already exempts this file from the rule that asks for the import. All other modules can keep it.
 
 [[specified-plugin_type-but-detected-]]
 === `Specified plugin_type="…" but detected "…"`

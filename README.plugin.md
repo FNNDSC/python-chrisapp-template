@@ -69,7 +69,7 @@ uv sync --extra dev && source .venv/bin/activate
 plname --help
 ```
 
-The analysis is in `plname/plname.py`. Edit that file and run the command again. You do not need to reinstall or rebuild anything.
+The plugin is in one file, `plname/plname.py`: its flags, the analysis, and `main`. Edit that file and run the command again. You do not need to reinstall or rebuild anything.
 
 ```shell
 pytest                                   # the tests
