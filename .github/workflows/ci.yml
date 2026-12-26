@@ -95,7 +95,7 @@ jobs:
       # on the GitHub registry always.
       - name: Decide image names
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
             name=docker.io/${{ github.repository }},enable=${{ env.HAS_DOCKERHUB == 'true' }}
