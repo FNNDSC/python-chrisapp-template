@@ -31,7 +31,7 @@ jobs:
           - { name: pl-a-long-plugin-name-for-wrapping, package: a_long_plugin_name_for_wrapping }
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: Check the bootstrap script itself
