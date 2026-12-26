@@ -74,10 +74,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Decide image names
+      # The version is written once, in the package. A release tag must agree
+      # with it, so the image, the tag and the registered plugin never differ.
+      - name: Read the version
         id: info
         run: |
-          repo="${GITHUB_REPOSITORY,,}"
           version="$(sed -n 's/^__version__: str = "\(.*\)"$/\1/p' "$PACKAGE/__init__.py")"
           if [ -z "$version" ]; then
             echo "::error::no __version__ found in $PACKAGE/__init__.py"
@@ -87,26 +88,34 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME does not match __version__ $version: expected v$version"
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-          registries="ghcr.io"
-          if [ "$HAS_DOCKERHUB" = true ]; then
-            registries="docker.io ghcr.io"
-          fi
-          tags=""
-          for registry in $registries; do
-            tags="$tags,$registry/$repo:latest"
-            if [ "$GITHUB_REF_TYPE" = tag ]; then
-              tags="$tags,$registry/$repo:$version"
-            fi
-          done
+      # Every name the image is pushed under: ":latest" always, the version too
+      # on a release tag, on Docker Hub when the repository has its secrets and
+      # on the GitHub registry always.
+      - name: Decide image names
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: |
+            name=docker.io/${{ github.repository }},enable=${{ env.HAS_DOCKERHUB == 'true' }}
+            name=ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ steps.info.outputs.version }},enable=${{ github.ref_type == 'tag' }}
 
-          # The name ChRIS pulls the plugin by: Docker Hub when the repository
-          # can push there, the GitHub registry otherwise.
-          {
-            echo "version=$version"
-            echo "tags=${tags#,}"
-            echo "image=${registries%% *}/$repo:$version"
-          } >> "$GITHUB_OUTPUT"
+      # The name ChRIS pulls the plugin by: Docker Hub when the repository can
+      # push there, the GitHub registry otherwise. It is the first name above,
+      # with the version in place of whatever tag it carries.
+      - name: Decide the name ChRIS uses
+        id: chris
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          VERSION: ${{ steps.info.outputs.version }}
+        run: |
+          first="$(printf '%s\n' "$TAGS" | head -n 1)"
+          echo "image=${first%:*}:$VERSION" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -114,7 +123,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          tags: ${{ steps.info.outputs.image }}
+          tags: ${{ steps.chris.outputs.image }}
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -125,7 +134,7 @@ jobs:
       - name: Test inside the image
         run: |
           docker run --rm -v "$PWD/tests:/tests:ro" -w /tmp -e PYTHONDONTWRITEBYTECODE=1 \
-            "${{ steps.info.outputs.image }}" \
+            "${{ steps.chris.outputs.image }}" \
             sh -c "pip install --quiet --root-user-action=ignore pytest \
                    && pytest -p no:cacheprovider /tests --pyargs $PACKAGE --doctest-modules"
 
@@ -133,7 +142,7 @@ jobs:
       # description ChRIS registers must be producible from the image alone.
       - name: Run the installed command and describe the plugin
         run: |
-          image="${{ steps.info.outputs.image }}"
+          image="${{ steps.chris.outputs.image }}"
           docker run --rm -u "$(id -u):$(id -g)" "$image" "$PACKAGE" --version
           docker run --rm "$image" chris_plugin_info --dock-image "$image" > plugin-description.json
           cat plugin-description.json
@@ -157,7 +166,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          tags: ${{ steps.info.outputs.tags }}
+          tags: ${{ steps.meta.outputs.tags }}
           # To build for other architectures too, add docker/setup-qemu-action
           # before the Build step and list them here, e.g. linux/amd64,linux/arm64
           platforms: linux/amd64
