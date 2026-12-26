@@ -131,7 +131,22 @@ top: ChRIS 2, I 1, a 1
 
 ### 5. Make it your own
 
-The word counting is in one file, `count_word/count_word.py`. Open that file in your editor, replace the example's analysis with yours, and run the command again. The command runs the code in your directory, so you do not need to reinstall or rebuild anything after an edit.
+The file to edit is named after your plugin. The builder took the name you gave it, dropped the `pl-` prefix, and used the rest as the name of the Python package, of the command, and of this file:
+
+| You named the plugin | The command is | The file to edit is |
+|---|---|---|
+| `pl-count_word` | `count_word` | `count_word/count_word.py` |
+| `pl-brain_volume` | `brain_volume` | `brain_volume/brain_volume.py` |
+| nothing yet (the template as it comes) | `plname` | `plname/plname.py` |
+
+A name has to be something Python accepts, so the builder also lowercases it and turns anything else into an underscore: `pl-Brain-Volume` gives `brain_volume` too. When it finishes, the builder prints the path of the file for you.
+
+Open that file and find the function `file_process`. It is called once for every input file: it reads the file, counts the words, and writes one output file. This is where your analysis goes. Replace what the function does with your own work and run the command again. The command runs the code in your directory, so you do not need to reinstall or rebuild anything after an edit.
+
+Two other things are close by, and you can leave both alone at first:
+
+- `run_execute`, lower in the same file, walks the input directory and calls `file_process` for each file it finds.
+- `main`, in `__main__.py` in the same directory, is the function _ChRIS_ runs. The plugin's flags are defined there, so that is where you go to add one.
 
 Run the tests at any time with `pytest`. They test the word counting, so they will fail when you change the analysis, and you then change the tests to match. The [tutorial](docs/tutorial.adoc) goes through one complete change: the analysis, a new flag, and the tests.
 
