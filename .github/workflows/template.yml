@@ -30,7 +30,7 @@ jobs:
           - { name: pl-ghactions-testtemplate, package: ghactions_testtemplate }
           - { name: pl-a-long-plugin-name-for-wrapping, package: a_long_plugin_name_for_wrapping }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
@@ -83,7 +83,7 @@ jobs:
     env:
       IMAGE: localhost/fnndsc/pl-ghactions-testtemplate:1.2.3
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Bootstrap, at version 1.2.3
         run: |
           python3 bootstrap.py --name pl-ghactions-testtemplate --organization FNNDSC
