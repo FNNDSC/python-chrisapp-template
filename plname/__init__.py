@@ -2,21 +2,21 @@
 
 The file to edit is ``plname.py``.
 
-The rest is laid out the way a real plugin grows, and can be left alone until
-needed: the command and its flags in
-``__main__``, the records in ``models``, a subpackage (``counting``) for logic
-worth its own directory, and a data file (``data/banner.txt``) read through
-``resources``.
+It holds the flags, the analysis and ``main``. The rest is laid out the way a
+real plugin grows, and can be left alone until needed: the records in
+``models``, a subpackage (``counting``) for logic worth its own directory, and
+a data file (``data/banner.txt``) read through ``resources``.
 
 Key components:
     - __version__: the plugin's version, the one place it is written.
-    - run_execute: the plugin's work, callable without the ChRIS machinery.
-    - CountOptions, FileCount, RunSummary: the records it takes and returns.
+    - parser: the plugin's flags.
+    - run_execute: the plugin's work, callable without the command line.
+    - FileCount, RunSummary: the records it returns.
 
 Typical usage:
-    from plname import CountOptions, run_execute
+    from plname import parser, run_execute
 
-    summary = run_execute(CountOptions(word="ChRIS"), inputDir, outputDir)
+    summary = run_execute(parser.parse_args(["--word", "ChRIS"]), inputDir, outputDir)
 
 Dependencies:
     chris_plugin. Python 3.11 or later.
@@ -29,12 +29,12 @@ from __future__ import annotations
 __version__: str = "1.0.0"
 
 from plname.models import FileCount, RunSummary
-from plname.plname import CountOptions, run_execute
+from plname.plname import parser, run_execute
 
 __all__: list[str] = [
-    "CountOptions",
     "FileCount",
     "RunSummary",
     "__version__",
+    "parser",
     "run_execute",
 ]

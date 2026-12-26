@@ -27,7 +27,7 @@ classifiers = [
 Homepage = "https://github.com/FNNDSC/pl-plname"
 
 [project.scripts]
-plname = "plname.__main__:main"
+plname = "plname.plname:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.17,<0.18", "chrisapp-kit"]

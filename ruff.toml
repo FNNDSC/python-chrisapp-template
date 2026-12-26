@@ -50,4 +50,4 @@ required-imports = ["from __future__ import annotations"]
 [lint.per-file-ignores]
 # I002: chris_plugin compares the annotations of main with the classes themselves,
 # so this one module cannot carry "from __future__ import annotations".
-"plname/__main__.py" = ["I002"]
+"plname/plname.py" = ["I002"]

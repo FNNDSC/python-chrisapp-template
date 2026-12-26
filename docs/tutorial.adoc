@@ -71,7 +71,7 @@ The plugin also prints a line of JSON. This is a record of the run: its duration
 
 == 3. Change the analysis
 
-Open `linecount/linecount.py`. This is the file that holds the analysis, and a comment in it marks the function to change. That function is `file_process`. It receives the path of one input file and the path of one output file.
+Open `linecount/linecount.py`. This file holds the whole plugin: the flags, the analysis and `main`. A comment in it marks the function to change. That function is `file_process`. It receives the path of one input file and the path of one output file.
 
 Find the two lines that compute `count` and `total`:
 
@@ -117,36 +117,9 @@ You also did not change `run_execute`, the function below `file_process`. It cal
 
 == 4. Add a flag
 
-`grep` has a `-v` option that counts the lines that do _not_ match. In this step you add the same option. A flag needs two things: a field that the analysis can read, and a command-line argument that sets the field.
+`grep` has a `-v` option that counts the lines that do _not_ match. In this step you add the same option. A flag needs two things: a command-line argument, and a line in the analysis that reads its value. Both are in `linecount/linecount.py`.
 
-First add the field. In `linecount/linecount.py`, find the class `CountOptions` and add the last line shown here:
-
-[source,python]
-----
-    word: str = DEFAULT_WORD
-    pattern: str = DEFAULT_PATTERN
-    ignoreCase: bool = False
-    showTotal: bool = False
-    showPercent: bool = False
-    top: int = 0
-    invert: bool = False
-----
-
-The docstring of the class lists its fields under `Attributes:`. Add a line there too:
-
-[source,python]
-----
-        invert: Count the lines that do not contain the word.
-----
-
-Use the field in `file_process`. Change `if found:` to:
-
-[source,python]
-----
-        if found != options.invert:
-----
-
-Now add the command-line argument. Open `linecount/__main__.py` and add this after the other `parser.add_argument` calls:
+First add the argument. Near the top of the file, after the other `parser.add_argument` calls, add:
 
 [source,python]
 ----
@@ -155,20 +128,14 @@ parser.add_argument(
 )
 ----
 
-In the same file, the function `main` creates the `CountOptions` object. Pass the new value to it:
+The value of a flag reaches your code as `options.<name>`, so this one is `options.invert`. Use it in `file_process`. Change `if found:` to:
 
 [source,python]
 ----
-    countOptions: CountOptions = CountOptions(
-        word=options.word,
-        pattern=options.pattern,
-        ignoreCase=options.ignoreCase,
-        showTotal=options.total,
-        showPercent=options.percent,
-        top=options.top,
-        invert=options.invert,
-    )
+        if found != options.invert:
 ----
+
+That is all. `main` receives the parsed flags as `options` and hands the same object down to `run_execute` and `file_process`, so a new flag needs no other wiring.
 
 Run the plugin with the new flag:
 
@@ -216,7 +183,7 @@ Then add a test for the new flag to the same file:
 def test_run_execute_invertCountsTheOtherLines(tree: tuple[Path, Path]) -> None:
     """With invert, a line is counted when the word is absent."""
     inputDir, outputDir = tree
-    options: CountOptions = CountOptions(word="ChRIS", invert=True)
+    options: Namespace = parser.parse_args(["--word", "ChRIS", "--invert"])
     summary: RunSummary = run_execute(options, inputDir, outputDir)
     assert (outputDir / "plain.count.txt").read_text() == "count: 0\n"
     assert (outputDir / "sub" / "deep.count.txt").read_text() == "count: 1\n"
