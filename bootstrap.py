@@ -57,6 +57,18 @@ PLACEHOLDER_DESCRIPTION: str = (
     "A ChRIS plugin that counts occurrences of a word in every text file of its input"
 )
 
+# The description as plname/plname.py holds it. It is replaced as a whole, so
+# that a longer one can be written over several lines.
+PLACEHOLDER_ASSIGNMENT: str = f'DESCRIPTION: str = (\n    "{PLACEHOLDER_DESCRIPTION}"\n)\n'
+DESCRIPTION_NAME: str = "DESCRIPTION: str = "
+# The longest line the lint rules of the generated plugin allow.
+LINE_MAX: int = 100
+INDENT: str = "    "
+# A title is written on one line of Python, and must fit it.
+TITLE_MAX: int = 80
+# The longest description GitHub accepts for a repository.
+DESCRIPTION_MAX: int = 350
+
 PLUGIN_README: str = "README.plugin.md"
 README: str = "README.md"
 BANNER: str = "data/banner.txt"
@@ -151,6 +163,8 @@ def identity_validate(identity: PluginIdentity) -> list[str]:
         ['package name "json" is a module of the Python standard library; choose another']
         >>> identity_validate(PluginIdentity("pl-x", "x", "X", "Does x", "me", "a@b.c"))
         []
+        >>> identity_validate(PluginIdentity("pl-x", "x", "X", "d" * 351, "me", "a@b.c"))
+        ['description is 351 characters long; the most allowed is 350']
     """
     problems: list[str] = []
     package: str = identity.packageName
@@ -162,14 +176,84 @@ def identity_validate(identity: PluginIdentity) -> list[str]:
         problems.append(
             f'package name "{package}" is a module of the Python standard library; choose another'
         )
-    for label, value in (("title", identity.title), ("description", identity.description)):
-        if not value.strip() or "\n" in value or '"' in value:
-            problems.append(f"{label} must be one line, not empty, without double quotes")
+    limits: tuple[tuple[str, str, int], ...] = (
+        ("title", identity.title, TITLE_MAX),
+        ("description", identity.description, DESCRIPTION_MAX),
+    )
+    for label, value, most in limits:
+        if not value.strip() or any(char in value for char in '\n"\\'):
+            problems.append(
+                f"{label} must be one line, not empty, without double quotes or backslashes"
+            )
+        if len(value) > most:
+            problems.append(f"{label} is {len(value)} characters long; the most allowed is {most}")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", identity.organization):
         problems.append(f'organization "{identity.organization}" is not a GitHub owner name')
     if not re.fullmatch(r"[^@\s]+@[^@\s]+", identity.email):
         problems.append(f'email "{identity.email}" is not an address')
     return problems
+
+
+def text_split(text: str, width: int) -> list[str]:
+    """Cut a text into pieces no longer than a width, at spaces where it can.
+
+    A space stays at the end of the piece before the cut, so the pieces joined
+    with nothing between them are the text again.
+
+    Args:
+        text: The text to cut.
+        width: The most characters a piece may hold. At least 1.
+
+    Returns:
+        The pieces, in order. One piece if the text fits.
+
+    Example:
+        >>> text_split("counts every word", 8)
+        ['counts ', 'every ', 'word']
+        >>> text_split("abcdefghij", 4)
+        ['abcd', 'efgh', 'ij']
+    """
+    pieces: list[str] = []
+    rest: str = text
+    while len(rest) > width:
+        cut: int = rest.rfind(" ", 0, width) + 1
+        if cut == 0:
+            cut = width
+        pieces.append(rest[:cut])
+        rest = rest[cut:]
+    pieces.append(rest)
+    return pieces
+
+
+def description_render(description: str) -> str:
+    """Write the plugin's description as the Python assignment the plugin's file holds.
+
+    The result is laid out as ``ruff format`` would lay it out, and no line of
+    it is longer than the lint rules allow, whatever the description's length:
+    on one line if it fits, in parentheses if not, and as several string
+    literals, which Python joins, if it is longer than a line.
+
+    Args:
+        description: One sentence on what the plugin does. No quotes or backslashes.
+
+    Returns:
+        The assignment to ``DESCRIPTION``, ending in a newline.
+
+    Example:
+        >>> print(description_render("Measures brains"), end="")
+        DESCRIPTION: str = "Measures brains"
+        >>> block = description_render("word " * 30)
+        >>> block.splitlines()[0], block.splitlines()[-1]
+        ('DESCRIPTION: str = (', ')')
+        >>> len(block.splitlines()), max(len(line) for line in block.splitlines())
+        (4, 96)
+    """
+    quotes: int = 2
+    if len(DESCRIPTION_NAME) + len(description) + quotes <= LINE_MAX:
+        return f'{DESCRIPTION_NAME}"{description}"\n'
+    pieces: list[str] = text_split(description, LINE_MAX - len(INDENT) - quotes)
+    lines: str = "".join(f'{INDENT}"{piece}"\n' for piece in pieces)
+    return f"{DESCRIPTION_NAME}(\n{lines})\n"
 
 
 def text_rewrite(text: str, identity: PluginIdentity) -> str:
@@ -208,6 +292,7 @@ def text_rewrite(text: str, identity: PluginIdentity) -> str:
         (PLACEHOLDER_TITLE, identity.title),
         (plugin, identity.pluginName),
     ]
+    text = text.replace(PLACEHOLDER_ASSIGNMENT, description_render(identity.description))
     for old, new in literal:
         text = text.replace(old, new)
     return PACKAGE_BOUNDARY.sub(identity.packageName, text)

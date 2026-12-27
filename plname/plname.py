@@ -22,7 +22,8 @@ on which host, and whether it worked. The order of the two decorators matters;
 keep it.
 
 Key components:
-    - TITLE, CATEGORY, MIN_MEMORY, MIN_CPU, MIN_GPU: what ChRIS is told about the plugin.
+    - TITLE, DESCRIPTION, CATEGORY, MIN_MEMORY, MIN_CPU, MIN_GPU: what ChRIS is told
+      about the plugin.
     - parser: the plugin's flags.
     - OUTPUT_SUFFIX: what replaces an input file's extension in the output tree.
     - report_render: the text written for one file.
@@ -60,6 +61,9 @@ from plname.models import FileCount, RunSummary, WordFrequency
 from plname.resources import banner_read
 
 TITLE: str = "Count a word in text files"
+DESCRIPTION: str = (
+    "A ChRIS plugin that counts occurrences of a word in every text file of its input"
+)
 CATEGORY: str = "Utility"
 MIN_MEMORY: str = "100Mi"
 MIN_CPU: str = "1000m"
@@ -84,7 +88,7 @@ EXIT_USAGE: int = 2
 
 parser: ArgumentParser = ArgumentParser(
     prog="plname",
-    description="A ChRIS plugin that counts occurrences of a word in every text file of its input",
+    description=DESCRIPTION,
     formatter_class=ArgumentDefaultsHelpFormatter,
 )
 parser.add_argument("-w", "--word", type=str, default=DEFAULT_WORD, help="word to count")
