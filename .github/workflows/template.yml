@@ -29,6 +29,12 @@ jobs:
         plugin:
           - { name: pl-ghactions-testtemplate, package: ghactions_testtemplate }
           - { name: pl-a-long-plugin-name-for-wrapping, package: a_long_plugin_name_for_wrapping }
+          # A title and a description of the greatest length bootstrap.py accepts,
+          # 80 and 350 characters. The generated plugin must still pass its lint.
+          - name: pl-longest-words
+            package: longest_words
+            title: "Volumes of brain structures Volumes of brain structures Volumes of brain structu"
+            description: "A plugin that measures the volume of every structure it can find in a brain image and reports each one. A plugin that measures the volume of every structure it can find in a brain image and reports each one. A plugin that measures the volume of every structure it can find in a brain image and reports each one. A plugin that measures the volume of e"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -40,13 +46,26 @@ jobs:
         run: |
           python style_check.py bootstrap.py style_check.py kit/ci_setup.py
           python -m doctest bootstrap.py kit/ci_setup.py
+      # One character past either limit is refused, and by the dry run too,
+      # before anything is changed.
+      - name: Check that words past the limit are refused
+        run: |
+          long="$(printf 'x%.0s' $(seq 1 351))"
+          for flag in --title --description; do
+            if python bootstrap.py --name pl-refused "$flag" "$long" --dry-run; then
+              echo "::error::$flag of 351 characters was accepted"
+              exit 1
+            fi
+          done
+          test -d plname
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # Run through uv, as the README says: uv supplies pyfiglet, which draws the
       # plugin's name in the slanted figlet font. A box means it was not drawn.
       - name: Bootstrap
         run: |
-          uv run --no-project bootstrap.py --name "${{ matrix.plugin.name }}" --title "A test in GitHub Actions" \
-            --description "A ChRIS plugin made by the template's own tests" \
+          uv run --no-project bootstrap.py --name "${{ matrix.plugin.name }}" \
+            --title "${{ matrix.plugin.title || 'A test in GitHub Actions' }}" \
+            --description "${{ matrix.plugin.description || 'A ChRIS plugin made by the template''s own tests' }}" \
             --organization FNNDSC
           test -d "${{ matrix.plugin.package }}"
           test ! -e plname && test ! -e bootstrap.py && test ! -e docs

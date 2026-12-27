@@ -64,7 +64,7 @@ ruff check --fix . && ruff format .
 
 What each command does:
 
-1. `bootstrap.py` renames the template. The template's files use the placeholder names `pl-plname` and `plname`. The script replaces them with `pl-count_word` and `count_word`. It reads the plugin name from the name of the directory you are in, so the directory must be called `pl-count_word`. The script deletes itself when it is done.
+1. `bootstrap.py` renames the template. The template's files use the placeholder names `pl-plname` and `plname`. The script replaces them with `pl-count_word` and `count_word`. It reads the plugin name from the name of the directory you are in, so the directory must be called `pl-count_word`. The title can be up to 80 characters and the description up to 350; each is one line, with no double quotes or backslashes. The script checks this before it changes anything. It deletes itself when it is done.
 2. `uv sync` creates a Python environment in `.venv/` and installs the plugin and its development tools into it.
 3. `source .venv/bin/activate` makes the command `count_word` available in this terminal.
 4. The `ruff` line reformats the code. The new names change the length of some lines and the order of some imports. You only need this once.
