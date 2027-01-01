@@ -2,7 +2,7 @@
 # image that already carries the hard-to-install part (a CUDA runtime, FreeSurfer,
 # a conda environment) and add Python to it, or start here and add packages below.
 # See docs/how-to.adoc, "Add a program that is not Python".
-FROM docker.io/python:3.14-slim
+FROM docker.io/python:3.15-slim
 
 LABEL org.opencontainers.image.authors="FNNDSC <dev@babyMRI.org>" \
       org.opencontainers.image.title="Count a word in text files" \
